@@ -1,6 +1,6 @@
 // Builds the whole site into dist/. Run: node build.mjs
 import fs from 'node:fs';import vm from 'node:vm';import {createHash} from 'node:crypto';
-import {page,make,fix,V,SITE} from './src/pages.mjs';import {guides,guideBody} from './src/guides.mjs';
+import {page,make,fix,V,SITE} from './src/pages.mjs';import {guides,guideBody} from './src/guides.mjs';import {photos} from './src/pages.mjs';
 const read=f=>fs.readFileSync(new URL('./src/'+f,import.meta.url),'utf8'),out='dist/';
 fs.rmSync(out,{recursive:true,force:true});fs.cpSync('public',out,{recursive:true,filter:f=>!f.endsWith('.DS_Store')});fs.mkdirSync(out+'opportunities',{recursive:true});
 const files={css:'site.css',data:'data.js',app:'app.js'},text={};
@@ -12,13 +12,21 @@ const box=vm.createContext({window:win,document:{addEventListener:none,querySele
 vm.runInContext(text.data,box);win.WP.build=v=>{view=v};vm.runInContext(text.app,box);
 const items=win.WP.items,shown=new Set(Array.from(view.shown,o=>o.id)),esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 
+// photos.json picks one photo for each listing: the real place when there is a free photo of it, or else the same kind of activity.
+// A listing that isn't in there yet gets the old photo for its topic.
+const pic=o=>{const f=photos.of[o.id],p=photos.photos[f],k=o.in[0]||'anything';
+  if(p&&!fs.existsSync(out+'img/p/'+f+'.webp'))throw new Error('photo is missing: '+f);
+  if(!p)console.log('no photo picked yet: '+o.id);
+  const img=p?`<img src="/img/p/${f}.webp" width="900" height="900" alt="${esc(p.alt)}">`:`<img src="/img/${k}-700.webp" srcset="/img/${k}-700.webp 700w, /img/${k}-1200.webp 1200w" sizes="(max-width:820px) 92vw, 36vw" alt="${esc(view.alt[k])}">`,say=p&&p.place?p.note:'Photo shows the type of activity, not this program.';
+  return`<figure class="photo"><div class="shot">${img}</div>${say?`<figcaption>${esc(say)}</figcaption>`:''}</figure>`};
+
 const P=make();
 for(const[f,h]of Object.entries(P))fs.writeFileSync(out+(f==='browse.html'?'opportunities/index.html':f),h);
 const seen=new Set;
 for(const o of items){
   if(!/^[a-z0-9-]+$/.test(o.id)||o.id==='index'||seen.has(o.id))throw new Error('bad or repeated id: '+o.id);seen.add(o.id);
   let d=o.sum;if(d.length>160){d=d.slice(0,158);const e=Math.max(d.lastIndexOf('. '),d.lastIndexOf('? '));d=e>70?d.slice(0,e+1):d.slice(0,d.lastIndexOf(' '))+'...'}
-  fs.writeFileSync(out+'opportunities/'+o.id+'.html',fix(page({id:'listing',item:o.id,path:'/opportunities/'+o.id,title:esc(o.t)+' | Wake Pathways',desc:esc(d),body:`<div class="page wrap"><div id="one">${view.backTo(o,'',0)}<div class="one"><div>${view.info(o)}</div>${view.pic(o)}</div></div><section class="more" id="more">${view.more(o,0)}</section></div>`})));
+  fs.writeFileSync(out+'opportunities/'+o.id+'.html',fix(page({id:'listing',item:o.id,path:'/opportunities/'+o.id,title:esc(o.t)+' | Wake Pathways',desc:esc(d),body:`<div class="page wrap"><div id="one">${view.backTo(o,'',0)}<div class="one"><div>${view.info(o)}</div>${pic(o)}</div></div><section class="more" id="more">${view.more(o,0)}</section></div>`})));
 }
 for(const g of guides)fs.writeFileSync(out+g.path.slice(1)+'.html',P[g.path]=fix(page({id:'guide',path:g.path,title:g.title+' | Wake Pathways',desc:g.desc,body:guideBody(g,items,view)})));
 const urls=[['/'],...guides.map(g=>[g.path]),['/opportunities'],['/about'],['/suggest'],['/contact'],['/privacy'],...items.filter(o=>shown.has(o.id)).map(o=>['/opportunities/'+o.id,o.ck])];

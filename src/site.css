@@ -86,6 +86,7 @@ a{color:inherit}
 /* finder */
 .finder{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,7fr);gap:clamp(28px,5vw,80px);margin-top:clamp(34px,4.4vw,64px)}
 .finder .shot{aspect-ratio:auto;height:100%;min-height:min(46vw,620px)}
+.photo .shot{aspect-ratio:1}.photo figcaption{margin-top:10px;font-size:15px;line-height:1.45}
 .shot{position:relative;aspect-ratio:4/5;overflow:hidden;border-radius:var(--r);background:#e9e4e0}
 .shot img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;transition:opacity .45s var(--quick)}
 .shot img.out{opacity:0}
@@ -217,7 +218,7 @@ footer .fine{margin-top:44px;font-size:15px;max-width:52em}
 .prose h2{font-size:clamp(1.7rem,2.8vw,2.4rem)}
 .prose .t{font-size:18px;line-height:1.65;max-width:38em}.prose .t>*+*{margin-top:16px}
 .prose dt{font-weight:600;margin-top:20px!important}.prose dt:first-child{margin-top:0!important}.prose dd{margin-top:4px!important}
-.credits{columns:2;column-gap:40px}.credits li{padding:4px 0;break-inside:avoid}
+.credits{columns:2;column-gap:40px}.credits.one-col{columns:1}.credits li{padding:4px 0;break-inside:avoid}
 .tell{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,6fr);gap:clamp(32px,7vw,120px);align-items:start}
 .tell h1+p{margin-top:22px;font-size:19px;max-width:28em}
 .tell form{display:grid;gap:28px}.tell textarea{min-height:6.4rem;resize:vertical;display:block}
@@ -248,8 +249,8 @@ footer .fine{margin-top:44px;font-size:15px;max-width:52em}
   .finder .shot{height:auto;min-height:0;aspect-ratio:5/4}
   .finder,.one,.prose,.tell,.group{grid-template-columns:1fr}
   .group>h2{position:static;padding-top:0}.group>h2 small{display:inline;margin-left:8px}
-  .shot{aspect-ratio:5/4}.shot img{object-position:50% 28%}
-  .one .shot{order:-1}
+  .shot,.photo .shot{aspect-ratio:5/4}.shot img{object-position:50% 28%}
+  .one .photo{order:-1}
   .date{grid-template-columns:1fr}.date time{font-size:3.4rem}.date .left{flex-direction:row;flex-wrap:wrap;gap:6px 22px;margin-top:4px}
   footer .cols{grid-template-columns:1fr 1fr}footer .cols>div:first-child{grid-column:1/-1}
 }

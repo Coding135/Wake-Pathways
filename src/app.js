@@ -359,7 +359,6 @@ var info=function(o){
   var F=[['Who',o.who],['When',o.when],o.opens&&wait(o)?['Opens',full(o.opens)+(o.oat?' at '+clock(o.oat)+' Eastern':'')]:mute(o)?['Opens','Not open yet. Check the official page']:0,o.close?[o.what?o.what+' closes':'Closes',full(o.close)+exact(o)+(o.end?' '+here(o):'')+(still?'':ended(o)?'. This date has passed':gap(o.close)<0?', later tonight':', '+left(o).replace('Closes ',''))]:0,o.then&&!(ended(o)&&!late(o))?['After that',o.then]:0,[o.k==='Scholarships'?'Worth':/^(Paid|Pays|Unpaid|Pay not)\b/.test(o.cost)?'Pay':'Cost',o.cost],['Where',PLACE[o.town]||o.town]].filter(Boolean);
   return '<h1>'+nice(o.t)+'</h1>'+(o.org&&o.org!==o.t?'<p class="org">'+nice(o.org)+'</p>':'')+'<p class="sum">'+nice(o.sum)+'</p><dl class="facts">'+F.map(function(f){return'<div><dt>'+f[0]+'</dt><dd>'+nice(f[1])+'</dd></div>'}).join('')+(tip?'<div><dt>Know first</dt><dd>'+nice(tip)+'</dd></div>':'')+'</dl><div class="acts"><a class="btn" href="'+esc(o.url)+'" target="_blank" rel="noopener">Go to the official page</a><button class="btn line" data-keep="'+o.id+'" aria-pressed="'+k+'">'+(k?'On your list':'Add to my list')+'</button>'+(!still&&live(o)?'<button class="btn line" data-ics="'+o.id+'">Add to my calendar</button>':'')+'</div><p class="po">Official page: '+esc(o.url)+'</p><p class="note">We last checked this on '+full(o.ck)+'. Dates and rules change, so read the official page before you apply. <a class="link" href="/contact?about='+o.id+'">Tell us if something is wrong</a></p>';
 };
-var pic=function(o){var n=o.in[0]||'anything';return'<figure class="shot"><img src="/img/'+n+'-700.webp" srcset="/img/'+n+'-700.webp 700w, /img/'+n+'-1200.webp 1200w" sizes="(max-width:820px) 92vw, 36vw" alt="'+ALT[n]+'"></figure>'};
 var more=function(o,g){
   var sim=D.filter(function(x){return x!==o&&fits(x,g)}).map(function(x){var s=(x.k===o.k?2:0)+(x.town===o.town?1.5:0)+x.in.filter(function(i){return o.in.indexOf(i)>=0}).length*1.6+(x.g[0]<=o.g[1]&&o.g[0]<=x.g[1]?1:0)+(x.pin?.6:0)-(over(x)?9:0);return[s,x]}).sort(function(a,b){return b[0]-a[0]}).slice(0,4);
   return '<h2>You might also like</h2><ul class="rows">'+sim.map(function(x){return row(x[1])}).join('')+'</ul>';
@@ -419,7 +418,7 @@ function contact(){
   if(o){$('h1').textContent='What\u2019s wrong with it?';$('#why').innerHTML='You\u2019re writing about <b>'+nice(o.t)+'</b>. Tell us what looks off and we\u2019ll check it against the official page.';$('#form label span').textContent='What should we fix?'}
 }
 
-if(still){window.WP.build({info:info,pic:pic,more:more,backTo:backTo,shown:D,row:row,rank:rank,over:over,wait:wait,live:live,late:late,soon:soon,opens:opens,find:find,ical:ical});return}
+if(still){window.WP.build({info:info,alt:ALT,more:more,backTo:backTo,shown:D,row:row,rank:rank,over:over,wait:wait,live:live,late:late,soon:soon,opens:opens,find:find,ical:ical});return}
 
 /* the visit counter gets the page, never the search words or choices in the address */
 window.va=window.va||function(){(window.vaq=window.vaq||[]).push(arguments)};
