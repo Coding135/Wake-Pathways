@@ -1,0 +1,547 @@
+{
+  "$schema": "https://openapi.vercel.sh/vercel.json",
+  "framework": null,
+  "installCommand": "",
+  "buildCommand": "node build.mjs",
+  "outputDirectory": "dist",
+  "cleanUrls": true,
+  "trailingSlash": false,
+  "headers": [
+    {
+      "source": "/(.*)",
+      "headers": [
+        {
+          "key": "X-Content-Type-Options",
+          "value": "nosniff"
+        },
+        {
+          "key": "X-Frame-Options",
+          "value": "SAMEORIGIN"
+        },
+        {
+          "key": "Referrer-Policy",
+          "value": "strict-origin-when-cross-origin"
+        }
+      ]
+    },
+    {
+      "source": "/fonts/(.*)",
+      "headers": [
+        {
+          "key": "Cache-Control",
+          "value": "public, max-age=31536000, immutable"
+        }
+      ]
+    },
+    {
+      "source": "/img/(.*)",
+      "headers": [
+        {
+          "key": "Cache-Control",
+          "value": "public, max-age=604800"
+        }
+      ]
+    },
+    {
+      "source": "/(app.js|data.js|site.css)",
+      "headers": [
+        {
+          "key": "Cache-Control",
+          "value": "public, max-age=31536000, immutable"
+        }
+      ]
+    }
+  ],
+  "redirects": [
+    {
+      "source": "/explore",
+      "destination": "/opportunities",
+      "permanent": true
+    },
+    {
+      "source": "/browse",
+      "destination": "/opportunities",
+      "permanent": true
+    },
+    {
+      "source": "/internships",
+      "destination": "/opportunities?type=Internships",
+      "permanent": true
+    },
+    {
+      "source": "/scholarships",
+      "destination": "/opportunities?type=Scholarships",
+      "permanent": true
+    },
+    {
+      "source": "/volunteer",
+      "destination": "/opportunities?type=Volunteering",
+      "permanent": true
+    },
+    {
+      "source": "/competitions",
+      "destination": "/opportunities?type=Competitions",
+      "permanent": true
+    },
+    {
+      "source": "/workshops",
+      "destination": "/opportunities?type=Classes%20and%20events",
+      "permanent": true
+    },
+    {
+      "source": "/events",
+      "destination": "/opportunities?type=Classes%20and%20events",
+      "permanent": true
+    },
+    {
+      "source": "/submit",
+      "destination": "/suggest",
+      "permanent": true
+    },
+    {
+      "source": "/saved",
+      "destination": "/list",
+      "permanent": true
+    },
+    {
+      "source": "/how-it-works",
+      "destination": "/about",
+      "permanent": true
+    },
+    {
+      "source": "/digest",
+      "destination": "/",
+      "permanent": true
+    },
+    {
+      "source": "/login",
+      "destination": "/",
+      "permanent": true
+    },
+    {
+      "source": "/signup",
+      "destination": "/",
+      "permanent": true
+    },
+    {
+      "source": "/forgot-password",
+      "destination": "/",
+      "permanent": true
+    },
+    {
+      "source": "/reset-password",
+      "destination": "/",
+      "permanent": true
+    },
+    {
+      "source": "/admin",
+      "destination": "/",
+      "permanent": true
+    },
+    {
+      "source": "/opportunities/raleigh-nc",
+      "destination": "/opportunities?town=Raleigh",
+      "permanent": true
+    },
+    {
+      "source": "/opportunities/cary-nc",
+      "destination": "/opportunities?town=Cary",
+      "permanent": true
+    },
+    {
+      "source": "/opportunities/apex-nc",
+      "destination": "/opportunities?town=Apex",
+      "permanent": true
+    },
+    {
+      "source": "/opportunities/holly-springs-nc",
+      "destination": "/opportunities?town=Holly%20Springs",
+      "permanent": true
+    },
+    {
+      "source": "/opportunities/morrisville-nc",
+      "destination": "/opportunities?town=Morrisville",
+      "permanent": true
+    },
+    {
+      "source": "/opportunities/raleigh-counselor-in-training-cit-program",
+      "destination": "/opportunities?q=counselor%20in%20training",
+      "permanent": true
+    },
+    {
+      "source": "/opportunities/ncsu-engineering-residential-program",
+      "destination": "/opportunities/nc-state-engineering-residential-camp",
+      "permanent": true
+    },
+    {
+      "source": "/opportunities/duke-pre-college-summer-program",
+      "destination": "/opportunities/duke-pre-college-programs-learnmore",
+      "permanent": true
+    },
+    {
+      "source": "/opportunities/nc-museum-of-art-teen-arts-council",
+      "destination": "/opportunities/ncma-teen-programs-and-events",
+      "permanent": true
+    },
+    {
+      "source": "/opportunities/raleigh-little-theatre-teens-on-stage",
+      "destination": "/opportunities/teens-on-stage-footloose",
+      "permanent": true
+    },
+    {
+      "source": "/opportunities/raleigh-little-theatre-teens-backstage",
+      "destination": "/opportunities/teens-on-stage-footloose",
+      "permanent": true
+    },
+    {
+      "source": "/opportunities/ymca-southeast-raleigh-fellowship",
+      "destination": "/opportunities?q=ymca",
+      "permanent": true
+    },
+    {
+      "source": "/opportunities/wake-county-4h-teen-council",
+      "destination": "/opportunities/wake-county-4-h-teen-council",
+      "permanent": true
+    },
+    {
+      "source": "/opportunities/wake-county-4h-liberation-out-loud",
+      "destination": "/opportunities?q=4-H",
+      "permanent": true
+    },
+    {
+      "source": "/opportunities/wake-county-4h-summer-sleepaway-camp",
+      "destination": "/opportunities?q=4-H%20camp",
+      "permanent": true
+    },
+    {
+      "source": "/opportunities/4-h-national-youth-summits",
+      "destination": "/opportunities?q=4-H",
+      "permanent": true
+    },
+    {
+      "source": "/opportunities/nc-science-olympiad-high-school",
+      "destination": "/opportunities/science-olympiad-division-c-high-school",
+      "permanent": true
+    },
+    {
+      "source": "/opportunities/nc-science-olympiad-middle-school",
+      "destination": "/opportunities/science-olympiad-division-c-high-school",
+      "permanent": true
+    },
+    {
+      "source": "/opportunities/nc-deca-district-competition",
+      "destination": "/opportunities/nc-deca-competitive-events-and-membership",
+      "permanent": true
+    },
+    {
+      "source": "/opportunities/dorothea-dix-park-teenspace-programs",
+      "destination": "/opportunities?q=dix%20park",
+      "permanent": true
+    },
+    {
+      "source": "/opportunities/nc-governors-school",
+      "destination": "/opportunities/governors-school-of-north-carolina",
+      "permanent": true
+    },
+    {
+      "source": "/opportunities/amc-math-competitions",
+      "destination": "/opportunities?q=math&type=Competitions",
+      "permanent": true
+    },
+    {
+      "source": "/opportunities/mathcounts-competition",
+      "destination": "/opportunities/mathcounts",
+      "permanent": true
+    },
+    {
+      "source": "/opportunities/nc-museum-natural-sciences-junior-curators",
+      "destination": "/opportunities/junior-curators-at-the-science-museum",
+      "permanent": true
+    },
+    {
+      "source": "/opportunities/nc-museum-of-natural-sciences-programs-and-events",
+      "destination": "/opportunities?q=natural%20sciences",
+      "permanent": true
+    },
+    {
+      "source": "/opportunities/nc-museum-natural-sciences-cafe-coordinators",
+      "destination": "/opportunities/plan-teen-science-cafes-at-the-museum",
+      "permanent": true
+    },
+    {
+      "source": "/opportunities/first-robotics-competition-wake-county",
+      "destination": "/opportunities/first-robotics-competition-team-pathways",
+      "permanent": true
+    },
+    {
+      "source": "/opportunities/holly-springs-teen-recreation-advisory-council",
+      "destination": "/opportunities/holly-springs-teen-recreation-advisory-council-trac",
+      "permanent": true
+    },
+    {
+      "source": "/opportunities/wake-forest-guest-services-volunteers",
+      "destination": "/opportunities?type=Volunteering&town=Wake%20Forest",
+      "permanent": true
+    },
+    {
+      "source": "/opportunities/nc-zoo-camp-crew",
+      "destination": "/opportunities/nc-zoo-teen-volunteer-program",
+      "permanent": true
+    },
+    {
+      "source": "/opportunities/unc-nchcap-hcie-workshops",
+      "destination": "/opportunities?q=health%20careers",
+      "permanent": true
+    },
+    {
+      "source": "/opportunities/ncsu-science-house-upcoming-student-programs",
+      "destination": "/opportunities?q=science%20house",
+      "permanent": true
+    },
+    {
+      "source": "/opportunities/ncsu-engineering-summer-camps-high-school-day",
+      "destination": "/opportunities/nc-state-engineering-day-camps",
+      "permanent": true
+    },
+    {
+      "source": "/opportunities/ncsu-engineering-summer-camps-middle-school-day",
+      "destination": "/opportunities/nc-state-engineering-day-camps",
+      "permanent": true
+    },
+    {
+      "source": "/opportunities/ncsu-engineering-partner-summer-programs-nc",
+      "destination": "/opportunities?q=engineering&type=Summer%20programs",
+      "permanent": true
+    },
+    {
+      "source": "/opportunities/ncsu-engineering-summer-assistant-counselor-employment",
+      "destination": "/opportunities/nc-state-engineering-place-summer-employment-for-high-schoolers",
+      "permanent": true
+    },
+    {
+      "source": "/opportunities/ncsu-young-investigators-nuclear-engineering",
+      "destination": "/opportunities/nuclear-engineering-at-nc-state",
+      "permanent": true
+    },
+    {
+      "source": "/opportunities/activate-good-volunteer",
+      "destination": "/opportunities?q=activate%20good",
+      "permanent": true
+    },
+    {
+      "source": "/opportunities/yvc-greater-triangle-teen-volunteer-membership",
+      "destination": "/opportunities/youth-volunteer-corps-greater-triangle-member-pathway",
+      "permanent": true
+    },
+    {
+      "source": "/opportunities/north-carolina-state-parks-volunteer",
+      "destination": "/opportunities?q=state%20parks",
+      "permanent": true
+    },
+    {
+      "source": "/opportunities/morehead-teen-science-cafe",
+      "destination": "/opportunities?q=science%20cafe",
+      "permanent": true
+    },
+    {
+      "source": "/opportunities/morehead-star-families",
+      "destination": "/opportunities?q=morehead%20planetarium",
+      "permanent": true
+    },
+    {
+      "source": "/opportunities/morehead-planetarium-youth-and-teen-programs-hub",
+      "destination": "/opportunities?q=morehead%20planetarium",
+      "permanent": true
+    },
+    {
+      "source": "/opportunities/morehead-planetarium-summer-camp-high-school-assistant",
+      "destination": "/opportunities?q=morehead%20planetarium",
+      "permanent": true
+    },
+    {
+      "source": "/opportunities/wake-county-summer-reading-2026",
+      "destination": "/opportunities?q=library",
+      "permanent": true
+    },
+    {
+      "source": "/opportunities/wake-county-public-libraries-programs-events",
+      "destination": "/opportunities?q=library",
+      "permanent": true
+    },
+    {
+      "source": "/opportunities/wake-county-libraries-teen-programs-calendar",
+      "destination": "/opportunities?q=library",
+      "permanent": true
+    },
+    {
+      "source": "/opportunities/wake-county-events-calendar-filter-teens",
+      "destination": "/opportunities?q=library",
+      "permanent": true
+    },
+    {
+      "source": "/opportunities/teen-program-game-night-uno-edition-oberlin-library",
+      "destination": "/opportunities?q=library",
+      "permanent": true
+    },
+    {
+      "source": "/opportunities/teens-dinosaur-escape-room-north-regional-library",
+      "destination": "/opportunities?q=library",
+      "permanent": true
+    },
+    {
+      "source": "/opportunities/cary-library-teen-volunteering",
+      "destination": "/opportunities/wake-county-public-libraries-teen-leadership-corps",
+      "permanent": true
+    },
+    {
+      "source": "/opportunities/teen-dungeons-and-dragons-night-leesville-community-library",
+      "destination": "/opportunities?q=dungeons",
+      "permanent": true
+    },
+    {
+      "source": "/opportunities/ncssm-early-accelerator",
+      "destination": "/opportunities?q=ncssm",
+      "permanent": true
+    },
+    {
+      "source": "/opportunities/ncssm-nc-teamship-showcase",
+      "destination": "/opportunities?q=ncssm",
+      "permanent": true
+    },
+    {
+      "source": "/opportunities/wake-summer-teamship-wake-county",
+      "destination": "/opportunities/spark-teamship-online-internship",
+      "permanent": true
+    },
+    {
+      "source": "/opportunities/wake-forest-online-precollege-immersion",
+      "destination": "/opportunities?q=wake%20forest%20university",
+      "permanent": true
+    },
+    {
+      "source": "/opportunities/jack-kent-cooke-college-scholarship",
+      "destination": "/opportunities/cooke-college-scholarship",
+      "permanent": true
+    },
+    {
+      "source": "/opportunities/horatio-alger-national-scholarship-program",
+      "destination": "/opportunities/horatio-alger-scholarship-for-seniors",
+      "permanent": true
+    },
+    {
+      "source": "/opportunities/town-of-cary-summer-jobs-internships",
+      "destination": "/opportunities?type=Paid%20work&town=Cary",
+      "permanent": true
+    },
+    {
+      "source": "/opportunities/town-of-cary-programs-and-classes-for-teens",
+      "destination": "/opportunities?type=Classes%20and%20events&town=Cary",
+      "permanent": true
+    },
+    {
+      "source": "/opportunities/raleigh-parks-and-recreation-teen-programs",
+      "destination": "/opportunities?type=Classes%20and%20events&town=Raleigh",
+      "permanent": true
+    },
+    {
+      "source": "/opportunities/raleigh-summer-youth-employment-program",
+      "destination": "/opportunities/raleigh-summer-youth-jobs",
+      "permanent": true
+    },
+    {
+      "source": "/opportunities/wake-county-parks-part-time-employment",
+      "destination": "/opportunities?type=Paid%20work",
+      "permanent": true
+    },
+    {
+      "source": "/opportunities/artspace-raleigh-volunteer",
+      "destination": "/opportunities?q=artspace",
+      "permanent": true
+    },
+    {
+      "source": "/opportunities/triangle-community-foundation-scholarships-portal",
+      "destination": "/opportunities?q=triangle%20community%20foundation",
+      "permanent": true
+    },
+    {
+      "source": "/opportunities/triangle-community-foundation-student-scholarships-portal",
+      "destination": "/opportunities?q=triangle%20community%20foundation",
+      "permanent": true
+    },
+    {
+      "source": "/opportunities/cfnc-grants-and-scholarships-resources-for-nc-students",
+      "destination": "/opportunities?type=Scholarships",
+      "permanent": true
+    },
+    {
+      "source": "/opportunities/bigfuture-scholarship-search-filter-nc-local",
+      "destination": "/opportunities?type=Scholarships",
+      "permanent": true
+    },
+    {
+      "source": "/opportunities/achievement-scholarship-refugees-immigrants-wake-county",
+      "destination": "/opportunities/refugee-and-immigrant-student-scholarship",
+      "permanent": true
+    },
+    {
+      "source": "/opportunities/maude-p-mcinnes-wake-county-scholarship",
+      "destination": "/opportunities/mcinnes-scholarship-for-wake-seniors",
+      "permanent": true
+    },
+    {
+      "source": "/opportunities/habitat-greater-raleigh-summer-of-service-internship",
+      "destination": "/opportunities/habitat-wake-summer-of-service",
+      "permanent": true
+    },
+    {
+      "source": "/opportunities/habitat-greater-raleigh-construction-volunteer-16",
+      "destination": "/opportunities/habitat-wake-construction-volunteer",
+      "permanent": true
+    },
+    {
+      "source": "/opportunities/ymca-triangle-teen-leaders-club-kraft-family-y",
+      "destination": "/opportunities/ymca-triangle-teen-leadership-programs-overview",
+      "permanent": true
+    },
+    {
+      "source": "/opportunities/wake-county-ems-high-school-summer-internship-interest-page",
+      "destination": "/opportunities/wake-county-ems-high-school-summer-internship",
+      "permanent": true
+    },
+    {
+      "source": "/opportunities/food-bank-cenc-raleigh-branch-youth-volunteer-shifts",
+      "destination": "/opportunities/food-bank-cenc-teen-volunteer",
+      "permanent": true
+    },
+    {
+      "source": "/opportunities/cary-teen-council-2026-2027-new-member-registration",
+      "destination": "/opportunities/cary-teen-council",
+      "permanent": true
+    },
+    {
+      "source": "/opportunities/apex-youth-council-2026-2027-membership",
+      "destination": "/opportunities/apex-youth-council",
+      "permanent": true
+    },
+    {
+      "source": "/opportunities/code-the-dream-free-coding-bootcamp",
+      "destination": "/opportunities?q=coding",
+      "permanent": true
+    },
+    {
+      "source": "/opportunities/red-hat-high-school-intern-raleigh",
+      "destination": "/opportunities/red-hat-high-school-internship",
+      "permanent": true
+    },
+    {
+      "source": "/opportunities/ncdot-high-school-internship-program",
+      "destination": "/opportunities/paid-high-school-internship-at-ncdot",
+      "permanent": true
+    },
+    {
+      "source": "/opportunities/wfirm-high-school-summer-research-exposure-program",
+      "destination": "/opportunities/online-regenerative-medicine-academy",
+      "permanent": true
+    }
+  ]
+}

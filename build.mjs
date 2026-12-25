@@ -1,0 +1,31 @@
+// Builds the whole site into dist/. Run: node build.mjs
+import fs from 'node:fs';import vm from 'node:vm';import {createHash} from 'node:crypto';
+import {page,make,fix,V,SITE} from './src/pages.mjs';
+const read=f=>fs.readFileSync(new URL('./src/'+f,import.meta.url),'utf8'),out='dist/';
+fs.rmSync(out,{recursive:true,force:true});fs.cpSync('public',out,{recursive:true,filter:f=>!f.endsWith('.DS_Store')});fs.mkdirSync(out+'opportunities',{recursive:true});
+const files={css:'site.css',data:'data.js',app:'app.js'},text={};
+for(const[k,f]of Object.entries(files)){text[k]=read(f);V[k]=createHash('sha256').update(text[k]).digest('hex').slice(0,10);fs.writeFileSync(out+f,text[k])}
+
+// run the site's own script once, without a browser, to borrow the code that writes a listing
+let view;const none=()=>null,win={};
+const box=vm.createContext({window:win,document:{addEventListener:none,querySelector:none,querySelectorAll:()=>[],body:{dataset:{}}},location:{search:'',origin:SITE},addEventListener:none,URLSearchParams,URL,innerWidth:1200,localStorage:{getItem:none},sessionStorage:{getItem:none},console});
+vm.runInContext(text.data,box);win.WP.build=v=>{view=v};vm.runInContext(text.app,box);
+const items=win.WP.items,shown=new Set(Array.from(view.shown,o=>o.id)),esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+
+const P=make();
+for(const[f,h]of Object.entries(P))fs.writeFileSync(out+(f==='browse.html'?'opportunities/index.html':f),h);
+const seen=new Set;
+for(const o of items){
+  if(!/^[a-z0-9-]+$/.test(o.id)||o.id==='index'||seen.has(o.id))throw new Error('bad or repeated id: '+o.id);seen.add(o.id);
+  let d=o.sum;if(d.length>160){d=d.slice(0,158);const e=Math.max(d.lastIndexOf('. '),d.lastIndexOf('? '));d=e>70?d.slice(0,e+1):d.slice(0,d.lastIndexOf(' '))+'...'}
+  fs.writeFileSync(out+'opportunities/'+o.id+'.html',fix(page({id:'listing',item:o.id,path:'/opportunities/'+o.id,title:esc(o.t)+' | Wake Pathways',desc:esc(d),body:`<div class="page wrap"><div id="one">${view.backTo(o,'',0)}<div class="one"><div>${view.info(o)}</div>${view.pic(o)}</div></div><section class="more" id="more">${view.more(o,0)}</section></div>`})));
+}
+const urls=[['/'],['/opportunities'],['/about'],['/suggest'],['/contact'],['/privacy'],...items.filter(o=>shown.has(o.id)).map(o=>['/opportunities/'+o.id,o.ck])];
+fs.writeFileSync(out+'sitemap.xml','<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n'+urls.map(([u,d])=>`<url><loc>${SITE}${u}</loc>${d?`<lastmod>${d}</lastmod>`:''}</url>`).join('\n')+'\n</urlset>\n');
+fs.writeFileSync(out+'robots.txt',`User-agent: *\nAllow: /\n\nSitemap: ${SITE}/sitemap.xml\n`);
+
+// every old link has to land on something real
+const conf=JSON.parse(fs.readFileSync('vercel.json','utf8'));
+for(const r of conf.redirects){const to=r.destination.split('?')[0];if(to.startsWith('/opportunities/')&&!seen.has(to.slice(15)))throw new Error('old link goes nowhere: '+r.source);if(seen.has(r.source.replace('/opportunities/','')))throw new Error('old link hides a listing: '+r.source)}
+const words=Object.values(P).join(' ').replace(/<[^>]+>/g,' ');if(/[\u2013\u2014]/.test(words))throw new Error('dash in page copy');
+console.log(items.length+' listing pages, '+Object.keys(P).length+' other pages, '+urls.length+' in the sitemap, '+conf.redirects.length+' old links');
