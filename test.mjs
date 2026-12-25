@@ -27,6 +27,9 @@ is('2027-02-05T10:00:00-05:00','opening','wait');is('2027-02-05T17:00:00-05:00',
 // a lottery, then open sign-up. A late round with its own last day.
 says('2027-01-10T12:00:00-05:00','lottery','Lottery closes in 4 days, Jan 14');is('2027-01-15T13:00:00-05:00','lottery','late');is('2027-06-12T00:00:00-04:00','lottery','over');is('2027-03-30T23:00:00-04:00','latefee','late');is('2027-03-31T00:00:00-04:00','latefee','over');
 is('2027-02-20T23:00:00-05:00','event','live');is('2027-02-01T12:00:00-05:00','shut','over');
+// lists show what's open, then what isn't open yet with the soonest opening first, then what's closed
+at('2027-01-03T12:00:00-05:00');const mix=[{id:'closed',shut:1},{id:'later',later:1,pin:1},{id:'opens2',opens:'2027-03-01',close:'2027-03-02'},{id:'opens1',opens:'2027-01-25',close:'2027-05-01'},{id:'always'},{id:'closes2',close:'2027-04-01'},{id:'closes1',close:'2027-01-09'}].map(o=>({...base,...o}));
+for(const l of [mix,[...mix].reverse()])assert.equal([...l].sort(view.ahead).map(o=>o.id).join(' '),'closes1 closes2 always opens1 opens2 later closed');
 // the calendar file, read as text
 const cal=(iso,id)=>{at(iso);return view.ical([by[id]]).replace(/\r\n /g,'')},has=(iso,id,...want)=>{const c=cal(iso,id);for(const w of want)assert.ok(c.includes(w),id+' calendar needs '+w+'\n'+c)};
 has('2026-12-26T12:00:00-05:00','winter','DTSTART:20261230T210000Z','closes at 4 pm Eastern');has('2027-06-01T12:00:00-04:00','summer','DTSTART:20270709T200000Z');

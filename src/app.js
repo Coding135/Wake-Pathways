@@ -43,6 +43,8 @@ D=D.filter(function(o){return !(o.on&&!o.close&&gap(o.on)<0)});
 /* when a closed program opens again, this year's seniors have left and this year's juniors are the seniors */
 var fits=function(o,g){if(!g)return true;if(o.shut){if(+g===12)return false;if(o.g[0]===12)return +g===11}return o.g[0]<=g&&g<=o.g[1]};
 var rank=function(a,b){return(over(a)?1:0)-(over(b)?1:0)||(live(b)?1:0)-(live(a)?1:0)||(live(a)&&live(b)?(when(a)<when(b)?-1:when(a)>when(b)?1:0):0)||(b.pin||0)-(a.pin||0)};
+/* lists show what's open, then what isn't open yet with the soonest opening first, then what's closed. The deadline view uses rank, so it stays in date order. */
+var ahead=function(a,b){var x=wait(a),y=wait(b),p=x&&a.opens||'9',q=y&&b.opens||'9';return(over(a)?1:0)-(over(b)?1:0)||(x?1:0)-(y?1:0)||(p<q?-1:p>q?1:0)||rank(a,b)};
 
 /* saved list, kept in this browser only */
 var KEY='wp-list',mine=function(){try{var l=JSON.parse(localStorage.getItem(KEY));return Array.isArray(l)?l:[]}catch(e){return[]}};
@@ -197,7 +199,7 @@ function home(){
 /* map */
 function mapInit(){
   var el=$('#map'),names=Object.keys(M.towns),SH={'Wendell':[822,556],'Knightdale':[690,470],'Zebulon':[905,398],'Rolesville':[752,284],'Wake Forest':[668,176],'Cary':[262,520],'Apex':[172,604],'Garner':[530,668],'Fuquay-Varina':[300,836],'Raleigh':[490,430],'Morrisville':[226,424],'Holly Springs':[226,712]};
-  var of=function(t){return D.filter(function(o){return o.town===t}).sort(rank)};
+  var of=function(t){return D.filter(function(o){return o.town===t}).sort(ahead)};
   var s='<svg viewBox="0 0 1000 '+M.h+'" role="img" aria-label="Map of the towns in Wake County"><path class="county" d="'+M.county+'"/>'+names.map(function(n){return'<path class="t" fill-rule="evenodd" data-t="'+n+'" d="'+M.towns[n].d+'"/>'}).join('')+'</svg>';
   names.sort(function(a,b){return SH[a][1]-SH[b][1]}).forEach(function(n){var c=of(n).length;s+='<button type="button" data-t="'+n+'" style="left:'+SH[n][0]/10+'%;top:'+SH[n][1]/M.h*100+'%" aria-label="'+n+', '+c+(c===1?' listing':' listings')+'">'+n+(c?' '+c:'')+'</button>'});
   el.innerHTML=s;
@@ -298,7 +300,7 @@ function browse(){
   var NEXT={Apex:['Cary','Holly Springs'],Cary:['Apex','Morrisville','Raleigh'],'Fuquay-Varina':['Holly Springs'],Garner:['Raleigh'],'Holly Springs':['Apex','Fuquay-Varina'],Knightdale:['Raleigh','Wendell'],Morrisville:['Cary','Raleigh'],Raleigh:['Cary','Garner','Knightdale'],Rolesville:['Wake Forest'],'Wake Forest':['Rolesville'],Wendell:['Knightdale','Zebulon'],Zebulon:['Wendell']};
   var nextTo=function(){return st.town.length===1&&NEXT[st.town[0]]||[]};
   var pull=function(s){var hit=find(s.q);return D.filter(function(o){return(!s.type.length||s.type.indexOf(o.k)>=0)&&fits(o,s.grade)&&(!s.town.length||s.town.indexOf(o.town)>=0||o.town==='Countywide'&&s.town.some(wake)||far.indexOf(o.town)>=0&&s.town.indexOf('far')>=0)&&(!s.price||o.free)&&(!s.like.length||s.like.some(function(x){return o.in.indexOf(x)>=0}))&&hit(o)&&(!s.by||live(o))&&(!s.open||!over(o)&&!wait(o))})};
-  var cw=function(o){return o.town==='Countywide'&&st.town.some(wake)?1:0},near1=function(x,y){return cw(x)-cw(y)||rank(x,y)};
+  var cw=function(o){return o.town==='Countywide'&&st.town.some(wake)?1:0},near1=function(x,y){return cw(x)-cw(y)||ahead(x,y)};
   var tally=function(n){return n.toLocaleString('en-US')+(n===1?' result':' results')};
   var where=function(){var l=F[2][2].filter(function(o){return o[0]&&o[0]!=='Countywide'&&st.town.indexOf(o[0])>=0}).sort(function(x,y){return st.town.indexOf(x[0])-st.town.indexOf(y[0])});return l.length>2?'in the places you picked':l.length>1?SAY.town(l):l[0][2]||l[0][1]};
   var draw=function(){
@@ -418,7 +420,7 @@ function contact(){
   if(o){$('h1').textContent='What\u2019s wrong with it?';$('#why').innerHTML='You\u2019re writing about <b>'+nice(o.t)+'</b>. Tell us what looks off and we\u2019ll check it against the official page.';$('#form label span').textContent='What should we fix?'}
 }
 
-if(still){window.WP.build({info:info,alt:ALT,more:more,backTo:backTo,shown:D,row:row,rank:rank,over:over,wait:wait,live:live,late:late,soon:soon,opens:opens,find:find,ical:ical});return}
+if(still){window.WP.build({info:info,alt:ALT,more:more,backTo:backTo,shown:D,row:row,rank:rank,ahead:ahead,over:over,wait:wait,live:live,late:late,soon:soon,opens:opens,find:find,ical:ical});return}
 
 /* the visit counter gets the page, never the search words or choices in the address */
 window.va=window.va||function(){(window.vaq=window.vaq||[]).push(arguments)};
