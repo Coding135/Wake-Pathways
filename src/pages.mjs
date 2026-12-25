@@ -16,7 +16,7 @@ export const page=({id,title,desc,body,home,noclose,path,item,hide})=>`<!doctype
 <title>${title}</title>
 <meta name="description" content="${desc}">
 ${hide?'<meta name="robots" content="noindex">':`<link rel="canonical" href="${SITE}${path}">`}
-<meta name="theme-color" content="${home?'#eee6ea':'#ffffff'}">
+${home?'<meta name="google-site-verification" content="7ebhSrKEjtUPjltOB5XRSBwWe9iU-ThFIrNdxtG_ChE">\n':''}<meta name="theme-color" content="${home?'#eee6ea':'#ffffff'}">
 <meta property="og:site_name" content="Wake Pathways"><meta property="og:type" content="website"><meta property="og:title" content="${title}"><meta property="og:description" content="${desc}">${hide?'':`<meta property="og:url" content="${SITE}${path}">`}<meta property="og:image" content="${SITE}/img/share.jpg"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630"><meta property="og:image:alt" content="Wake Pathways"><meta name="twitter:card" content="summary_large_image">
 <link rel="icon" href="/favicon.ico" sizes="48x48"><link rel="icon" href="/img/icon.svg" type="image/svg+xml"><link rel="apple-touch-icon" href="/apple-touch-icon.png">
 <link rel="preload" href="/fonts/Besley.woff2" as="font" type="font/woff2" crossorigin>
