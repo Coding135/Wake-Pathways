@@ -64,18 +64,8 @@
       "permanent": true
     },
     {
-      "source": "/internships",
-      "destination": "/opportunities?type=Internships",
-      "permanent": true
-    },
-    {
-      "source": "/scholarships",
-      "destination": "/opportunities?type=Scholarships",
-      "permanent": true
-    },
-    {
       "source": "/volunteer",
-      "destination": "/opportunities?type=Volunteering",
+      "destination": "/volunteering",
       "permanent": true
     },
     {

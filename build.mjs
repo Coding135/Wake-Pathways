@@ -1,6 +1,6 @@
 // Builds the whole site into dist/. Run: node build.mjs
 import fs from 'node:fs';import vm from 'node:vm';import {createHash} from 'node:crypto';
-import {page,make,fix,V,SITE} from './src/pages.mjs';
+import {page,make,fix,V,SITE} from './src/pages.mjs';import {guides,guideBody} from './src/guides.mjs';
 const read=f=>fs.readFileSync(new URL('./src/'+f,import.meta.url),'utf8'),out='dist/';
 fs.rmSync(out,{recursive:true,force:true});fs.cpSync('public',out,{recursive:true,filter:f=>!f.endsWith('.DS_Store')});fs.mkdirSync(out+'opportunities',{recursive:true});
 const files={css:'site.css',data:'data.js',app:'app.js'},text={};
@@ -20,12 +20,14 @@ for(const o of items){
   let d=o.sum;if(d.length>160){d=d.slice(0,158);const e=Math.max(d.lastIndexOf('. '),d.lastIndexOf('? '));d=e>70?d.slice(0,e+1):d.slice(0,d.lastIndexOf(' '))+'...'}
   fs.writeFileSync(out+'opportunities/'+o.id+'.html',fix(page({id:'listing',item:o.id,path:'/opportunities/'+o.id,title:esc(o.t)+' | Wake Pathways',desc:esc(d),body:`<div class="page wrap"><div id="one">${view.backTo(o,'',0)}<div class="one"><div>${view.info(o)}</div>${view.pic(o)}</div></div><section class="more" id="more">${view.more(o,0)}</section></div>`})));
 }
-const urls=[['/'],['/opportunities'],['/about'],['/suggest'],['/contact'],['/privacy'],...items.filter(o=>shown.has(o.id)).map(o=>['/opportunities/'+o.id,o.ck])];
+for(const g of guides)fs.writeFileSync(out+g.path.slice(1)+'.html',P[g.path]=fix(page({id:'guide',path:g.path,title:g.title+' | Wake Pathways',desc:g.desc,body:guideBody(g,items,view)})));
+const urls=[['/'],...guides.map(g=>[g.path]),['/opportunities'],['/about'],['/suggest'],['/contact'],['/privacy'],...items.filter(o=>shown.has(o.id)).map(o=>['/opportunities/'+o.id,o.ck])];
 fs.writeFileSync(out+'sitemap.xml','<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n'+urls.map(([u,d])=>`<url><loc>${SITE}${u}</loc>${d?`<lastmod>${d}</lastmod>`:''}</url>`).join('\n')+'\n</urlset>\n');
 fs.writeFileSync(out+'robots.txt',`User-agent: *\nAllow: /\n\nSitemap: ${SITE}/sitemap.xml\n`);
 
 // every old link has to land on something real
 const conf=JSON.parse(fs.readFileSync('vercel.json','utf8'));
 for(const r of conf.redirects){const to=r.destination.split('?')[0];if(to.startsWith('/opportunities/')&&!seen.has(to.slice(15)))throw new Error('old link goes nowhere: '+r.source);if(seen.has(r.source.replace('/opportunities/','')))throw new Error('old link hides a listing: '+r.source)}
+for(const r of conf.redirects)if(guides.some(g=>g.path===r.source))throw new Error('old link hides a page: '+r.source);
 const words=Object.values(P).join(' ').replace(/<[^>]+>/g,' ');if(/[\u2013\u2014]/.test(words))throw new Error('dash in page copy');
 console.log(items.length+' listing pages, '+Object.keys(P).length+' other pages, '+urls.length+' in the sitemap, '+conf.redirects.length+' old links');
