@@ -33,6 +33,7 @@ var shuts=function(o){return short(o.close)+hour(o)};
 var opens=function(o){return'Opens '+(gap(o.opens)===0?'today':short(o.opens))+(o.oat?' at '+clock(o.oat):'')};
 /* the full closing time, as the listing page, the copied list and the calendar give it */
 var exact=function(o){return o.end?' at '+o.zone:o.at?hour(o)+' Eastern':''};
+var here=function(o){var d=o.end.slice(0,10);return o.end.slice(11)==='00:00'?'(midnight Eastern)':'('+(d===o.close?'':full(d).replace(/,.*/,'')+' at ')+clock(o.end.slice(11))+' Eastern)'};
 /* on the last night of a deadline set in another time zone, say when it really stops */
 var soon=function(o){var n=gap(o.close),t=late(o)||!o.end||n>0?left(o)+(late(o)||n<0?'':', '+shuts(o)):n<0?left(o):'Closes tonight at '+o.zone;return o.what?t.replace(/^Closes/,o.what+' closes'):t};
 /* the dates are set but the form is not up, and the wording does not say so */
@@ -105,7 +106,7 @@ function picker(el,opts,val,cb,label,num,multi){
     p.style.left=x-s.left+'px';p.style.top=y-s.top+'px';
     if(multi){if(room<320&&!bar){scrollBy({top:320-room,behavior:matchMedia('(prefers-reduced-motion:reduce)').matches?'auto':'smooth'});room=320}fit(Math.min(560,room))}
   };
-  var open=function(){if(openPick)openPick();openPick=close;p.style.cssText='';if(num)L.forEach(function(l,i){var n=num(opts[i][0]),s=l.lastElementChild||l.appendChild(document.createElement('span'));s.textContent=n;l.classList.toggle('nil',!n);l.setAttribute('aria-label',opts[i][1]+', '+n+(n===1?' listing':' listings'))});if(multi)ft.firstChild.textContent=multi.tally();place();el.classList.add('open');b.setAttribute('aria-expanded','true');move(at)};
+  var open=function(){if(openPick)openPick();openPick=close;p.style.cssText='';if(num)L.forEach(function(l,i){var n=num(opts[i][0]),s=l.lastElementChild||l.appendChild(document.createElement('span'));s.textContent=n;l.classList.toggle('nil',!n);l.setAttribute('aria-label',opts[i][1]+', '+n+(n===1?' listing':' listings'))});if(multi)ft.firstChild.textContent=val.length?multi.tally():'Pick as many as you want';place();el.classList.add('open');b.setAttribute('aria-expanded','true');move(at)};
   b.addEventListener('click',function(){isOpen()?close():open()});
   u.addEventListener('mousemove',function(e){var l=e.target.closest('li');if(l&&+l.dataset.i!==at)move(+l.dataset.i)});
   u.addEventListener('click',function(e){var l=e.target.closest('li');if(l){if(multi)move(+l.dataset.i);take(+l.dataset.i);b.focus({preventScroll:true})}});
@@ -131,7 +132,7 @@ var pad=function(n){return(n<10?'0':'')+n},stamp=function(d){return''+d.getFullY
 var eastern=function(d,at){var u=new Date(Date.UTC(d.getFullYear(),d.getMonth(),d.getDate(),+at.slice(0,2)+5,+at.slice(3))),h=+u.toLocaleString('en-US',{timeZone:'America/New_York',hour:'numeric',hourCycle:'h23'});return h===+at.slice(0,2)?u:new Date(+u-36e5)};
 var utc=function(d){return d.toISOString().replace(/[-:]|\.\d+/g,'')};
 var txt=function(s){return String(s).replace(/\\/g,'\\\\').replace(/([,;])/g,'\\$1').replace(/\n/g,'\\n')};
-function ics(list){
+var ical=function(list){
   var L=['BEGIN:VCALENDAR','VERSION:2.0','PRODID:-//Wake Pathways//EN','CALSCALE:GREGORIAN'];
   var put=function(o,key,d,at,title,ring){var n=new Date(d.getFullYear(),d.getMonth(),d.getDate()+1);
     L.push('BEGIN:VEVENT','UID:'+o.id+key+'@wakepathways','DTSTAMP:'+stamp(today())+'T120000Z');
@@ -139,9 +140,14 @@ function ics(list){
     L.push('SUMMARY:'+txt(title),'DESCRIPTION:'+txt(o.who+'. '+o.cost+'.'+(o.tip?'\n'+o.tip:'')+'\nCheck the official page: '+o.url),'URL:'+o.url,'BEGIN:VALARM','TRIGGER:'+ring,'ACTION:DISPLAY','DESCRIPTION:'+txt(title),'END:VALARM','END:VEVENT')};
   list.forEach(function(o){
     if(o.opens&&wait(o))put(o,'-opens',day(o.opens),o.oat||'',o.t+' opens'+(o.oat?' at '+clock(o.oat)+' Eastern':''),'PT9H');
-    put(o,'',day(when(o)),!late(o)&&o.close&&o.at,o.t+(o.close?(o.what?' '+o.what.toLowerCase():'')+' closes'+(late(o)?'':exact(o)):''),'-P3D')});
+    /* A deadline in another time zone sits at its Eastern hour. When that hour falls after midnight here, it stays a whole-day note on the day the program prints, with the Eastern hour in its name, so nobody plans to finish a day late. */
+    var at=!late(o)&&o.close&&(o.end?o.end.slice(0,10)===o.close&&o.end.slice(11):o.at);
+    put(o,'',day(when(o)),at,o.t+(o.close?(o.what?' '+o.what.toLowerCase():'')+' closes'+(late(o)?'':exact(o)+(o.end?' '+here(o):'')):''),'-P3D')});
   L.push('END:VCALENDAR');
-  var a=document.createElement('a');a.href=URL.createObjectURL(new Blob([L.map(function(l){return l.replace(/(.{60})(?=.)/gu,'$1\r\n ')}).join('\r\n')+'\r\n'],{type:'text/calendar'}));a.download=list.length>1?'wake-pathways-dates.ics':list[0].id+'.ics';document.body.appendChild(a);a.click();a.remove();setTimeout(function(){URL.revokeObjectURL(a.href)},4000);
+  return L.map(function(l){return l.replace(/(.{60})(?=.)/gu,'$1\r\n ')}).join('\r\n')+'\r\n';
+};
+function ics(list){
+  var a=document.createElement('a');a.href=URL.createObjectURL(new Blob([ical(list)],{type:'text/calendar'}));a.download=list.length>1?'wake-pathways-dates.ics':list[0].id+'.ics';document.body.appendChild(a);a.click();a.remove();setTimeout(function(){URL.revokeObjectURL(a.href)},4000);
   toast(list.length>1?'Dates saved as a calendar file.':'Saved as a calendar file.');
 }
 document.addEventListener('click',function(e){var b=e.target.closest&&e.target.closest('[data-ics]');if(b)ics(b.dataset.ics.split(',').map(function(i){return byId[i]}))});
@@ -288,6 +294,9 @@ function browse(){
   var ex=same&&(back||nav==='back_forward')&&last.ex||{};
   /* a Wake County town also brings what runs all over the county */
   var wake=function(t){return near.indexOf(t)>=0};
+  /* with one town picked, a button adds the towns next to it, so a student in Cary also sees what's a short drive away in Raleigh */
+  var NEXT={Apex:['Cary','Holly Springs'],Cary:['Apex','Morrisville','Raleigh'],'Fuquay-Varina':['Holly Springs'],Garner:['Raleigh'],'Holly Springs':['Apex','Fuquay-Varina'],Knightdale:['Raleigh','Wendell'],Morrisville:['Cary','Raleigh'],Raleigh:['Cary','Garner','Knightdale'],Rolesville:['Wake Forest'],'Wake Forest':['Rolesville'],Wendell:['Knightdale','Zebulon'],Zebulon:['Wendell']};
+  var nextTo=function(){return st.town.length===1&&NEXT[st.town[0]]||[]};
   var pull=function(s){var hit=find(s.q);return D.filter(function(o){return(!s.type.length||s.type.indexOf(o.k)>=0)&&fits(o,s.grade)&&(!s.town.length||s.town.indexOf(o.town)>=0||o.town==='Countywide'&&s.town.some(wake)||far.indexOf(o.town)>=0&&s.town.indexOf('far')>=0)&&(!s.price||o.free)&&(!s.like.length||s.like.some(function(x){return o.in.indexOf(x)>=0}))&&hit(o)&&(!s.by||live(o))&&(!s.open||!over(o)&&!wait(o))})};
   var cw=function(o){return o.town==='Countywide'&&st.town.some(wake)?1:0},near1=function(x,y){return cw(x)-cw(y)||rank(x,y)};
   var tally=function(n){return n.toLocaleString('en-US')+(n===1?' result':' results')};
@@ -305,6 +314,7 @@ function browse(){
       G?Object.keys(G).sort(function(x,y){return when(G[x][0])<when(G[y][0])?-1:1}).map(function(k){return head(k,G[k].length,G[k].sort(rank))}).join(''):
       KS.map(function(k){var l=r.filter(function(o){return o.k===k}).sort(near1),n=base+(ex[k]||0);if(!l.length)return'';if(l.length<=n+2)n=l.length;
         return head(k,l.length,l.slice(0,n),l.length>n?(one?'<button class="btn line more" data-more="'+k+'">Show '+Math.min(30,l.length-n)+' more</button>':'<button class="btn line more" data-type="'+k+'">Show all '+l.length+'</button>'):'')}).join(''));
+    var nx=nextTo(),nb=$('#nb');nb.hidden=!nx.length;if(nx.length){nb.textContent='Add '+(nx.length>2?nx.slice(0,-1).join(', ')+' and '+nx[nx.length-1]:nx.join(' and '))+' too'}
     var by=$('#by');by.textContent=st.by?'Group by kind instead':'Show by deadline';$('#now').textContent=st.open?'Show what isn\u2019t open yet too':'Only show what\u2019s open now';
     var x=$('#reset');if(x)x.onclick=function(){clear();$('#ft .blank').focus()};
     var any=has('q')||has('open')||F.some(function(f){return has(f[0])});$('#clear').hidden=!r.length||!any;$('#mclear').hidden=!any;
@@ -328,6 +338,7 @@ function browse(){
   $('#clear').onclick=function(){clear();$('#ft .blank').focus({preventScroll:true})};
   $('#mclear').onclick=function(){clear();land();$('.blank',bar).focus({preventScroll:true})};
   $('#mq').onclick=function(){i.value='';choose('q','',true);$('.blank',bar).focus({preventScroll:true})};
+  $('#nb').onclick=function(){choose('town',st.town.concat(nextTo()));$('#by').focus({preventScroll:true})};
   $('#by').onclick=function(){st.by=st.by?'':'date';ex={};draw()};
   $('#now').onclick=function(){st.open=st.open?'':'now';ex={};draw()};
   $('#res').addEventListener('click',function(e){var l=e.target.closest('.row h3 a');if(l){last.at=[l.getAttribute('href'),Math.round(l.getBoundingClientRect().top)];sess('wp-search',last)}},true);
@@ -345,7 +356,7 @@ var PLACE={Countywide:'All over Wake County','Across NC':'Across North Carolina'
 var backTo=function(o,from,n){return from?'<a class="link back" data-back href="/opportunities'+esc(from)+'">Back to your '+(n>1?n+' results':n?'result':'results')+'</a>':'<a class="link back" href="/opportunities?type='+encodeURIComponent(o.k)+'">All '+o.k.toLowerCase()+'</a>'};
 var info=function(o){
   var k=!still&&mine().indexOf(o.id)>=0,tip=o.tip;
-  var F=[['Who',o.who],['When',o.when],o.opens&&wait(o)?['Opens',full(o.opens)+(o.oat?' at '+clock(o.oat)+' Eastern':'')]:mute(o)?['Opens','Not open yet. Check the official page']:0,o.close?[o.what?o.what+' closes':'Closes',full(o.close)+exact(o)+(o.end?' ('+clock(o.end.slice(11))+' Eastern)':'')+(still?'':ended(o)?'. This date has passed':gap(o.close)<0?', tonight':', '+left(o).replace('Closes ',''))]:0,o.then&&!(ended(o)&&!late(o))?['After that',o.then]:0,[o.k==='Scholarships'?'Worth':/^(Paid|Pays|Unpaid|Pay not)\b/.test(o.cost)?'Pay':'Cost',o.cost],['Where',PLACE[o.town]||o.town]].filter(Boolean);
+  var F=[['Who',o.who],['When',o.when],o.opens&&wait(o)?['Opens',full(o.opens)+(o.oat?' at '+clock(o.oat)+' Eastern':'')]:mute(o)?['Opens','Not open yet. Check the official page']:0,o.close?[o.what?o.what+' closes':'Closes',full(o.close)+exact(o)+(o.end?' '+here(o):'')+(still?'':ended(o)?'. This date has passed':gap(o.close)<0?', later tonight':', '+left(o).replace('Closes ',''))]:0,o.then&&!(ended(o)&&!late(o))?['After that',o.then]:0,[o.k==='Scholarships'?'Worth':/^(Paid|Pays|Unpaid|Pay not)\b/.test(o.cost)?'Pay':'Cost',o.cost],['Where',PLACE[o.town]||o.town]].filter(Boolean);
   return '<h1>'+nice(o.t)+'</h1>'+(o.org&&o.org!==o.t?'<p class="org">'+nice(o.org)+'</p>':'')+'<p class="sum">'+nice(o.sum)+'</p><dl class="facts">'+F.map(function(f){return'<div><dt>'+f[0]+'</dt><dd>'+nice(f[1])+'</dd></div>'}).join('')+(tip?'<div><dt>Know first</dt><dd>'+nice(tip)+'</dd></div>':'')+'</dl><div class="acts"><a class="btn" href="'+esc(o.url)+'" target="_blank" rel="noopener">Go to the official page</a><button class="btn line" data-keep="'+o.id+'" aria-pressed="'+k+'">'+(k?'On your list':'Add to my list')+'</button>'+(!still&&live(o)?'<button class="btn line" data-ics="'+o.id+'">Add to my calendar</button>':'')+'</div><p class="po">Official page: '+esc(o.url)+'</p><p class="note">We last checked this on '+full(o.ck)+'. Dates and rules change, so read the official page before you apply. <a class="link" href="/contact?about='+o.id+'">Tell us if something is wrong</a></p>';
 };
 var pic=function(o){var n=o.in[0]||'anything';return'<figure class="shot"><img src="/img/'+n+'-700.webp" srcset="/img/'+n+'-700.webp 700w, /img/'+n+'-1200.webp 1200w" sizes="(max-width:820px) 92vw, 36vw" alt="'+ALT[n]+'"></figure>'};
@@ -408,7 +419,7 @@ function contact(){
   if(o){$('h1').textContent='What\u2019s wrong with it?';$('#why').innerHTML='You\u2019re writing about <b>'+nice(o.t)+'</b>. Tell us what looks off and we\u2019ll check it against the official page.';$('#form label span').textContent='What should we fix?'}
 }
 
-if(still){window.WP.build({info:info,pic:pic,more:more,backTo:backTo,shown:D,row:row,rank:rank,over:over,wait:wait,live:live,late:late,soon:soon,opens:opens,find:find});return}
+if(still){window.WP.build({info:info,pic:pic,more:more,backTo:backTo,shown:D,row:row,rank:rank,over:over,wait:wait,live:live,late:late,soon:soon,opens:opens,find:find,ical:ical});return}
 
 /* the visit counter gets the page, never the search words or choices in the address */
 window.va=window.va||function(){(window.vaq=window.vaq||[]).push(arguments)};

@@ -6,7 +6,7 @@ const items=[
   {id:'winter',close:'2026-12-30',at:'16:00'},{id:'summer',close:'2027-07-09',at:'16:00'},{id:'allday',close:'2027-01-15'},
   {id:'pacific',close:'2027-01-03',end:'2027-01-04T02:59',zone:'11:59 pm Pacific'},{id:'opening',opens:'2027-02-05',oat:'17:00',close:'2027-02-07',at:'17:00'},
   {id:'lottery',what:'Lottery',close:'2027-01-14',then:'Open sign-up starts January 15',quiet:'2027-06-11'},{id:'latefee',close:'2027-03-26',then:'Late sign-up costs $55',last:'2027-03-30'},
-  {id:'event',on:'2027-02-20'},{id:'shut',shut:1,close:'2027-05-01'},
+  {id:'central',close:'2027-01-20',end:'2027-01-20T18:00',zone:'5 pm Central'},{id:'event',on:'2027-02-20'},{id:'shut',shut:1,close:'2027-05-01'},
   {id:'home1',who:'Grades 9 to 12, homeschool included'},{id:'home2',who:'Public, private or home school students'},
   {id:'status1',k:'Scholarships',who:'Seniors, undocumented or DACA'},{id:'status2',k:'Scholarships',who:'Seniors, US citizens only'},{id:'status3',who:'Grades 9 to 12',tip:'You do not have to be a US citizen.'},{id:'status4',k:'Scholarships',who:'Seniors who are US citizens',tip:'Green card holders cannot apply.'},{id:'status5',who:'Seniors, any citizenship status'},{id:'helper',k:'Volunteering',sum:'Help refugee families move in.'}
 ].map(o=>({...base,t:'Test '+o.id,...o}));
@@ -27,6 +27,15 @@ is('2027-02-05T10:00:00-05:00','opening','wait');is('2027-02-05T17:00:00-05:00',
 // a lottery, then open sign-up. A late round with its own last day.
 says('2027-01-10T12:00:00-05:00','lottery','Lottery closes in 4 days, Jan 14');is('2027-01-15T13:00:00-05:00','lottery','late');is('2027-06-12T00:00:00-04:00','lottery','over');is('2027-03-30T23:00:00-04:00','latefee','late');is('2027-03-31T00:00:00-04:00','latefee','over');
 is('2027-02-20T23:00:00-05:00','event','live');is('2027-02-01T12:00:00-05:00','shut','over');
+// the calendar file, read as text
+const cal=(iso,id)=>{at(iso);return view.ical([by[id]]).replace(/\r\n /g,'')},has=(iso,id,...want)=>{const c=cal(iso,id);for(const w of want)assert.ok(c.includes(w),id+' calendar needs '+w+'\n'+c)};
+has('2026-12-26T12:00:00-05:00','winter','DTSTART:20261230T210000Z','closes at 4 pm Eastern');has('2027-06-01T12:00:00-04:00','summer','DTSTART:20270709T200000Z');
+has('2026-12-26T12:00:00-05:00','allday','DTSTART;VALUE=DATE:20270115');
+has('2026-12-26T12:00:00-05:00','central','DTSTART:20270120T230000Z','closes at 5 pm Central (6 pm Eastern)');
+has('2026-12-26T12:00:00-05:00','pacific','DTSTART;VALUE=DATE:20270103','closes at 11:59 pm Pacific (January 4 at 2:59 am Eastern)');
+has('2026-12-26T12:00:00-05:00','opening','DTSTART:20270205T220000Z','DTSTART:20270207T220000Z');
+// a listing page names the Eastern day when it is the next one
+at('2027-01-02T12:00:00-05:00');assert.ok(view.info(by.pacific).includes('January 3, 2027 at 11:59 pm Pacific (January 4 at 2:59 am Eastern)'));assert.ok(view.info(by.central).includes('January 20, 2027 at 5 pm Central (6 pm Eastern)'));
 // search
 const hits=q=>items.filter(view.find(q)).map(o=>o.id).sort().join(' ');
 for(const q of ['homeschool','home school','home-school','homeschooled','Home schooler'])assert.equal(hits(q),'home1 home2',q);
