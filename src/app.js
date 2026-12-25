@@ -309,13 +309,15 @@ function browse(){
     last={u:String(p)?'?'+p:'',n:r.length,ex:ex,at:last.at};sess('wp-search',last);sess('wp-grade',st.grade);
     var fx=st.q.trim()?find(st.q).fixed:[],said=fx.length?' for \u201c'+fx.map(function(f){return f[1]}).join(' ')+'\u201d. Nothing matched \u201c'+fx.map(function(f){return f[0]}).join(' ')+'\u201d.':'';
     $('#count').textContent=said?tally(r.length)+said:r.length===D.length?r.length.toLocaleString('en-US')+' listings':tally(r.length)+(st.town.some(wake)&&r.length?n1?', '+(n0||'none')+' '+where()+(n0||st.town.length>1?'':' itself')+' and '+n1+' all over the county':', all '+where():'');$('#mcount').textContent=tally(r.length);
-    var one=has('type')||!!st.q.trim(),base=st.type.length>1?12:one?30:6,head=function(h,n,l,more){return '<section class="group" data-k="'+h+'"><h2>'+h+'<small>'+n+(n===1?' listing':' listings')+'</small>'+(h==='Paid work'?'<small class="tip">Under 18, you also need a <a class="link" href="https://www.labor.nc.gov/workplace-rights/youth-employment-rules/apply-youth-employment-certificate" target="_blank" rel="noopener">state work permit</a>.</small>':'')+'</h2><div><ul class="rows">'+l.map(function(o,i){return(!st.by&&cw(o)&&(!i||!cw(l[i-1]))?'<li class="hs cw">All over the county</li>':'')+row(o)}).join('')+'</ul>'+(more||'')+'</div></section>'};
+    var one=has('type')||!!st.q.trim(),base=st.type.length>1?12:one?30:6,head=function(h,n,l,more){return '<section class="group" data-k="'+h+'"><div class="gh"><h2>'+h+'<small>'+n+(n===1?' listing':' listings')+'</small>'+(h==='Paid work'?'<small class="tip">Under 18, you also need a <a class="link" href="https://www.labor.nc.gov/workplace-rights/youth-employment-rules/apply-youth-employment-certificate" target="_blank" rel="noopener">state work permit</a>.</small>':'')+'</h2></div><div><ul class="rows">'+l.map(function(o,i){return(!st.by&&cw(o)&&(!i||!cw(l[i-1]))?'<li class="hs cw">All over the county</li>':'')+row(o)}).join('')+'</ul>'+(more||'')+'</div></section>'};
     var G=st.by?r.reduce(function(m,o){var d=day(when(o)),k=MON[d.getMonth()]+(d.getFullYear()===today().getFullYear()?'':' '+d.getFullYear());(m[k]=m[k]||[]).push(o);return m},{}):0;
     if(G)r.sort(rank);
     $('#res').innerHTML=(r.length&&st.q.trim()&&find(st.q).status?'<p class="note">Each of these takes some students who aren\u2019t US citizens. One may take green cards only, and another may take refugees or DACA, so check who can apply.</p>':'')+(!r.length?'<div class="empty"><h2>Nothing fits all of that.</h2><p>Try a different town, grade or word. Most of what\u2019s in Raleigh is open to students from anywhere in the county.</p><button class="link" id="reset">Clear all</button></div>':
       G?Object.keys(G).sort(function(x,y){return when(G[x][0])<when(G[y][0])?-1:1}).map(function(k){return head(k,G[k].length,G[k].sort(rank))}).join(''):
       KS.map(function(k){var l=r.filter(function(o){return o.k===k}).sort(near1),n=base+(ex[k]||0);if(!l.length)return'';if(l.length<=n+2)n=l.length;
         return head(k,l.length,l.slice(0,n),l.length>n?(one?'<button class="btn line more" data-more="'+k+'">Show '+Math.min(30,l.length-n)+' more</button>':'<button class="btn line more" data-type="'+k+'">Show all '+l.length+'</button>'):'')}).join(''));
+    /* a long section says what comes after it, so nobody has to scroll past 40 internships to reach the jobs */
+    var S=$$('#res .group');S.forEach(function(g,i){var t=S[i+1];if(!t||$$('.row',g).length<9)return;var k=t.dataset.k;$('.gh',g).insertAdjacentHTML('beforeend','<button class="link" type="button" data-skip>Skip to '+(KS.indexOf(k)<0?k:k.toLowerCase())+'</button>')});
     var nx=nextTo(),nb=$('#nb');nb.hidden=!nx.length;if(nx.length){nb.textContent='Add '+(nx.length>2?nx.slice(0,-1).join(', ')+' and '+nx[nx.length-1]:nx.join(' and '))+' too'}
     var by=$('#by');by.textContent=st.by?'Group by kind instead':'Show by deadline';$('#now').textContent=st.open?'Show what isn\u2019t open yet too':'Only show what\u2019s open now';
     var x=$('#reset');if(x)x.onclick=function(){clear();$('#ft .blank').focus()};
@@ -344,7 +346,8 @@ function browse(){
   $('#by').onclick=function(){st.by=st.by?'':'date';ex={};draw()};
   $('#now').onclick=function(){st.open=st.open?'':'now';ex={};draw()};
   $('#res').addEventListener('click',function(e){var l=e.target.closest('.row h3 a');if(l){last.at=[l.getAttribute('href'),Math.round(l.getBoundingClientRect().top)];sess('wp-search',last)}},true);
-  $('#res').addEventListener('click',function(e){var m=e.target.closest('[data-more]'),t=e.target.closest('[data-type]');
+  $('#res').addEventListener('click',function(e){var m=e.target.closest('[data-more]'),t=e.target.closest('[data-type]'),s=e.target.closest('[data-skip]');
+    if(s){var to=s.closest('.group').nextElementSibling,h=$('h2',to);h.tabIndex=-1;h.focus({preventScroll:true});scrollTo({top:h.parentNode.getBoundingClientRect().top+scrollY-$('.top').offsetHeight-bar.offsetHeight-18,behavior:'instant'});return}
     if(m){var k=m.dataset.more,n=$$('.row',m.closest('.group')).length;ex[k]=(ex[k]||0)+30;draw();var a=$$('#res [data-k="'+k+'"] .row h3 a')[n];if(a)a.focus({preventScroll:true})}
     else if(t)choose('type',[t.dataset.type],true)});
   var spot=same&&back&&last.at;
