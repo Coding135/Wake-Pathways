@@ -2,6 +2,6 @@
   "name": "wake-pathways",
   "private": true,
   "type": "module",
-  "scripts": { "build": "node build.mjs", "start": "node build.mjs && node serve.mjs" },
+  "scripts": { "build": "node test.mjs && node build.mjs", "test": "node test.mjs", "start": "node build.mjs && node serve.mjs" },
   "engines": { "node": "24.x" }
 }
