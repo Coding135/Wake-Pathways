@@ -37,5 +37,7 @@ fs.writeFileSync(out+'robots.txt',`User-agent: *\nAllow: /\n\nSitemap: ${SITE}/s
 const conf=JSON.parse(fs.readFileSync('vercel.json','utf8'));
 for(const r of conf.redirects){const to=r.destination.split('?')[0];if(to.startsWith('/opportunities/')&&!seen.has(to.slice(15)))throw new Error('old link goes nowhere: '+r.source);if(seen.has(r.source.replace('/opportunities/','')))throw new Error('old link hides a listing: '+r.source)}
 for(const r of conf.redirects)if(guides.some(g=>g.path===r.source))throw new Error('old link hides a page: '+r.source);
+// the browse page is written with the words app.js starts from, so nothing changes when the script runs
+for(const[,w]of P['browse.html'].matchAll(/class="blank">([^<]+)</g))if(!text.app.includes("'"+w+"']"))throw new Error('the browse page starts with words app.js does not use: '+w);
 const words=Object.values(P).join(' ').replace(/<[^>]+>/g,' ');if(/[\u2013\u2014]/.test(words))throw new Error('dash in page copy');
 console.log(items.length+' listing pages, '+Object.keys(P).length+' other pages, '+urls.length+' in the sitemap, '+conf.redirects.length+' old links');

@@ -350,8 +350,12 @@ function browse(){
     if(s){var to=s.closest('.group').nextElementSibling,h=$('h2',to);h.tabIndex=-1;h.focus({preventScroll:true});scrollTo({top:h.parentNode.getBoundingClientRect().top+scrollY-$('.top').offsetHeight-bar.offsetHeight-18,behavior:'instant'});return}
     if(m){var k=m.dataset.more,n=$$('.row',m.closest('.group')).length;ex[k]=(ex[k]||0)+30;draw();var a=$$('#res [data-k="'+k+'"] .row h3 a')[n];if(a)a.focus({preventScroll:true})}
     else if(t)choose('type',[t.dataset.type],true)});
-  var spot=same&&back&&last.at;
-  sync();draw();
+  /* the browser's own Back button and Refresh try to find the old place before the list is as tall as it was, and then slide to the wrong spot. So we keep the place and go there ourselves. */
+  var spot=same&&back&&last.at,down=same&&!back&&/^(back_forward|reload)$/.test(nav)&&last.y||0;
+  history.scrollRestoration=down?'manual':'auto';
+  addEventListener('pagehide',function(){last.y=Math.round(scrollY);sess('wp-search',last)});
+  sync();draw();document.documentElement.classList.remove('wait','all','first');
+  if(down)scrollTo({top:down,behavior:'instant'});
   if(spot){var put=function(){var l=$('#res a[href="'+spot[0]+'"]');if(l){scrollTo({top:l.getBoundingClientRect().top+scrollY-spot[1],behavior:'instant'});return scrollY}},y0=put();if(document.fonts)document.fonts.ready.then(function(){if(scrollY===y0)put()})}
   addEventListener('resize',snug);if(document.fonts)document.fonts.ready.then(snug);
 }
