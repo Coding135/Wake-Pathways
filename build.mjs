@@ -25,6 +25,9 @@ for(const o of items)if(['Paid work','Volunteering','Internships'].includes(o.k)
 
 const P=make();
 for(const[f,h]of Object.entries(P))fs.writeFileSync(out+(f==='browse.html'?'opportunities/index.html':f),h);
+// /flyer is the homepage at a second address. The QR code on the printed school flyer opens it, so the visit counts show how many people scanned.
+// Keep it working for as long as flyers are up. Search engines are pointed at / instead, and it stays out of the sitemap.
+fs.writeFileSync(out+'flyer.html',P['index.html']);
 const seen=new Set;
 for(const o of items){
   if(!/^[a-z0-9-]+$/.test(o.id)||o.id==='index'||seen.has(o.id))throw new Error('bad or repeated id: '+o.id);seen.add(o.id);
