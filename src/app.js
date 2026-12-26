@@ -123,7 +123,7 @@ function picker(el,opts,val,cb,label,num,multi){
     else if(k==='Enter'||k===' '){e.preventDefault();take(at)}
     else if(k.length===1){clearTimeout(typeT);type+=k.toLowerCase();typeT=setTimeout(function(){type=''},600);var i=opts.findIndex(function(o){return o[1].toLowerCase().indexOf(type)===0});if(i>=0)move(i)}
   });
-  set(val,true);return{set:set,get:function(){return val},el:el};
+  set(val,true);return{set:set,el:el};
 }
 var wideNow=innerWidth;addEventListener('resize',function(){if(innerWidth!==wideNow){wideNow=innerWidth;if(openPick)openPick()}});
 document.addEventListener('pointerdown',function(e){if(openPick&&!e.target.closest('.pick'))openPick()});
@@ -186,7 +186,8 @@ function home(){
   picker($('#pg'),GR.map(function(n){return[n,TH(n)+' grade']}),g,function(v){g=+v;sess('wp-grade',g);draw()},'Your grade');
   picker($('#pl'),LIKES.map(function(l){return[l[0],l[1]]}),like,function(v){like=v;draw()},'What you would like to do');
   draw();
-  setTimeout(function(){LIKES.forEach(function(l){var i=new Image();i.src='/img/'+l[0]+'-700.webp'})},2500);
+  /* get the other photos ready before anyone picks them, but only on a screen that uses the small ones. Phones show the big ones, so for them this would be 740 KB nobody sees. */
+  var ready=function(){var p=$('img',box);if(!p)setTimeout(ready,1000);else if(/-700\./.test(p.currentSrc))LIKES.forEach(function(l){new Image().src='/img/'+l[0]+'-700.webp'})};setTimeout(ready,2500);
 
   var ds=dated(),pickd=[];ds.filter(function(o){return o.pin}).concat(ds).forEach(function(o){if(pickd.length<6&&!pickd.some(function(p){return when(p)===when(o)}))pickd.push(o)});pickd.sort(function(a,b){return when(a)<when(b)?-1:1});
   $('#dates').innerHTML=!pickd.length?'<li class="nodates">Nothing on our list has a date coming up right now.</li>':pickd.map(function(o){
@@ -199,13 +200,13 @@ function home(){
 /* map */
 function mapInit(){
   var el=$('#map'),names=Object.keys(M.towns),SH={'Wendell':[822,556],'Knightdale':[690,470],'Zebulon':[905,398],'Rolesville':[752,284],'Wake Forest':[668,176],'Cary':[262,520],'Apex':[172,604],'Garner':[530,668],'Fuquay-Varina':[300,836],'Raleigh':[490,430],'Morrisville':[226,424],'Holly Springs':[226,712]};
-  var of=function(t){return D.filter(function(o){return o.town===t}).sort(ahead)};
+  var of=function(t){return D.filter(function(o){return o.town===t})};
   var s='<svg viewBox="0 0 1000 '+M.h+'" role="img" aria-label="Map of the towns in Wake County"><path class="county" d="'+M.county+'"/>'+names.map(function(n){return'<path class="t" fill-rule="evenodd" data-t="'+n+'" d="'+M.towns[n].d+'"/>'}).join('')+'</svg>';
   names.sort(function(a,b){return SH[a][1]-SH[b][1]}).forEach(function(n){var c=of(n).length;s+='<button type="button" data-t="'+n+'" style="left:'+SH[n][0]/10+'%;top:'+SH[n][1]/M.h*100+'%" aria-label="'+n+', '+c+(c===1?' listing':' listings')+'">'+n+(c?' '+c:'')+'</button>'});
   el.innerHTML=s;
   var go=function(t){
     $$('[data-t]',el).forEach(function(x){var on=x.dataset.t===t;x.classList.toggle('on',on);if(x.tagName==='BUTTON')x.setAttribute('aria-pressed',on)});
-    var l=of(t);
+    var l=of(t).sort(ahead);
     $('#town').innerHTML='<h3>'+t+'</h3>'+(l.length?'<ul class="rows">'+l.slice(0,4).map(function(o){return row(o,1)}).join('')+'</ul>'+(l.length>4?'<a class="link" href="/opportunities?town='+encodeURIComponent(t)+'">See all '+l.length+', plus '+of('Countywide').length+' all over the county</a>':''):'<p class="none">We have nothing listed in '+t+' yet. That doesn\u2019t mean there is nothing there. If you know a place that takes teenagers, send it to us and it can go on the map.</p><a class="link" href="/suggest?town='+encodeURIComponent(t)+'">Suggest a place in '+t+'</a>');
   };
   el.addEventListener('click',function(e){var t=e.target.closest('[data-t]');if(t)go(t.dataset.t)});
@@ -254,16 +255,19 @@ var find=(function(){
     var best=9,much=0,most=w.length<6?1:2;Object.keys(bank).forEach(function(x){if(bank[x]<2||Math.abs(x.length-w.length)>most)return;var d=apart(w,x);if(d>most)return;if(x[0]!==w[0])d+=.5;if(d<best||d===best&&bank[x]>much){best=d;much=bank[x];typo[w]=x}});
     return typo[w];
   };
-  return function(q){
+  var look=function(q){
     var s=flat(q),g=0,y=0,lo=0,hi=0;NAMES.concat(SAME).forEach(function(n){s=s.replace(n[0],n[1])});
     s=s.replace(/\b(?:grades? (6|7|8|9|1[0-2])|(6|7|8|9|1[0-2])(?:th)? ?grade(?:rs?)?)\b/,function(m,n,k){g=+(n||k);return' '});
     s=s.replace(/\b(high|middle) school(ers?|s)?\b/g,function(m,k){if(k==='high')hi=1;else lo=1;return' '});
     if(!/\b(jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)/.test(s))s=s.replace(/\b(1[1-8])\b/,function(m,n){y=+n;return' '});
     var l=s.split(' ').filter(Boolean),k=l.filter(function(x){return !SKIP.test(x)&&!(/^programs?$/.test(x)&&l.indexOf('summer')<0)});if(k.length||g||y||hi||lo)l=k;
     var fixed=[];l=l.map(function(w){var x=mend(w);if(x!==w)fixed.push([w,x]);return plan(x)});
-    var hit=function(o){var h=text(o);return(!g||fits(o,g))&&(!y||aged(o,y))&&(!hi&&!lo||hi&&o.g[1]>8||lo&&o.g[0]<9)&&l.every(function(p){return fit(h,p)})};
+    var hit=function(o){return(!g||fits(o,g))&&(!y||aged(o,y))&&(!hi&&!lo||hi&&o.g[1]>8||lo&&o.g[0]<9)&&l.every(function(p){return fit(text(o),p)})};
     hit.fixed=fixed;hit.status=l.some(function(p){return p.w==='noncitizen'});return hit;
   };
+  /* read every listing before the first letter is typed, so that letter doesn't wait */
+  look.warm=function(){D.forEach(text)};
+  return look;
 })();
 
 /* browse */
@@ -338,7 +342,7 @@ function browse(){
   new IntersectionObserver(function(e){e=e[e.length-1];stuck(!e.isIntersecting&&e.boundingClientRect.top<0)},{rootMargin:-$('.top').offsetHeight+'px 0px 0px 0px'}).observe($('h1'));
   new IntersectionObserver(function(e){e=e[e.length-1];bar.classList.toggle('past',!e.isIntersecting&&e.boundingClientRect.top<innerHeight/2)},{rootMargin:-($('.top').offsetHeight+bar.offsetHeight)+'px 0px 0px 0px'}).observe($('.tally'));
   $('.scr',bar).addEventListener('scroll',function(){if(openPick&&innerWidth>640&&Date.now()-hush>250&&$('.open',bar))openPick()},{passive:true});
-  var i=$('#fq');i.value=st.q;i.addEventListener('input',function(){st.q=i.value;ex={};draw()});
+  var i=$('#fq');i.value=st.q;i.addEventListener('input',function(){st.q=i.value;ex={};draw()});i.addEventListener('focus',function(){setTimeout(find.warm)},{once:true});
   $('#clear').onclick=function(){clear();$('#ft .blank').focus({preventScroll:true})};
   $('#mclear').onclick=function(){clear();land();$('.blank',bar).focus({preventScroll:true})};
   $('#mq').onclick=function(){i.value='';choose('q','',true);$('.blank',bar).focus({preventScroll:true})};
@@ -440,5 +444,4 @@ if(sh){var tog=function(v){sh.classList.toggle('open',v);sh.inert=!v;mb.setAttri
 paintCount();
 (function(){var u=(sess('wp-search')||{}).u;if(u&&document.body.dataset.page!=='browse')$$('header a[href="/opportunities"],.nav a[href="/opportunities"],.sheet a[href="/opportunities"],footer a[href="/opportunities"]').forEach(function(x){x.setAttribute('href','/opportunities'+u)})})();
 ({home:home,browse:browse,listing:listing,list:listPage,guide:guide,suggest:suggest,contact:contact}[document.body.dataset.page]||function(){})();
-$$('[data-total]').forEach(function(e){e.textContent=D.length});
 })();

@@ -1,16 +1,19 @@
 // Builds the whole site into dist/. Run: node build.mjs
-import fs from 'node:fs';import vm from 'node:vm';import {createHash} from 'node:crypto';
-import {page,make,fix,V,SITE} from './src/pages.mjs';import {guides,guideBody} from './src/guides.mjs';import {photos} from './src/pages.mjs';
+import fs from 'node:fs';import vm from 'node:vm';import assert from 'node:assert/strict';import {createHash} from 'node:crypto';
+import {page,make,fix,esc,photos,V,SITE} from './src/pages.mjs';import {guides,guideBody} from './src/guides.mjs';
 const read=f=>fs.readFileSync(new URL('./src/'+f,import.meta.url),'utf8'),out='dist/';
 fs.rmSync(out,{recursive:true,force:true});fs.cpSync('public',out,{recursive:true,filter:f=>!f.endsWith('.DS_Store')});fs.mkdirSync(out+'opportunities',{recursive:true});
 const files={css:'site.css',data:'data.js',app:'app.js'},text={};
-for(const[k,f]of Object.entries(files)){text[k]=read(f);V[k]=createHash('sha256').update(text[k]).digest('hex').slice(0,10);fs.writeFileSync(out+f,text[k])}
+// The site gets the listings turned on their side: every name, then every town, and so on. It's 25 KB less to download, and the first line puts them back.
+const source=vm.runInNewContext(read('data.js')+';window.WP',{window:{}}),fields=[...new Set(source.items.flatMap(o=>Object.keys(o)))];
+const pack='window.WP=(function(w){var c=w.items;w.items=c.id.map(function(_,i){var o={};for(var k in c)if(c[k][i]!=null)o[k]=c[k][i];return o});return w})('+JSON.stringify({...source,items:Object.fromEntries(fields.map(k=>[k,source.items.map(o=>o[k])]))})+')';
+for(const[k,f]of Object.entries(files)){text[k]=k==='data'?pack:read(f);V[k]=createHash('sha256').update(text[k]).digest('hex').slice(0,10);fs.writeFileSync(out+f,text[k])}
 
 // run the site's own script once, without a browser, to borrow the code that writes a listing
-let view;const none=()=>null,win={};
+let view;const none=()=>null,win={},plain=x=>JSON.parse(JSON.stringify(x));
 const box=vm.createContext({window:win,document:{addEventListener:none,querySelector:none,querySelectorAll:()=>[],body:{dataset:{}}},location:{search:'',origin:SITE},addEventListener:none,URLSearchParams,URL,innerWidth:1200,localStorage:{getItem:none},sessionStorage:{getItem:none},console});
-vm.runInContext(text.data,box);win.WP.build=v=>{view=v};vm.runInContext(text.app,box);
-const items=win.WP.items,shown=new Set(Array.from(view.shown,o=>o.id)),esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+vm.runInContext(text.data,box);assert.deepEqual(plain(win.WP),plain(source),'the packed listings are not the same as data.js');win.WP.build=v=>{view=v};vm.runInContext(text.app,box);
+const items=win.WP.items,shown=new Set(Array.from(view.shown,o=>o.id));
 
 // photos.json picks one photo for each listing: the real place when there is a free photo of it, or else the same kind of activity.
 // A listing that isn't in there yet gets the old photo for its topic.

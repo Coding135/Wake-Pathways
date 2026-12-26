@@ -8,7 +8,8 @@ const items=[
   {id:'lottery',what:'Lottery',close:'2027-01-14',then:'Open sign-up starts January 15',quiet:'2027-06-11'},{id:'latefee',close:'2027-03-26',then:'Late sign-up costs $55',last:'2027-03-30'},
   {id:'central',close:'2027-01-20',end:'2027-01-20T18:00',zone:'5 pm Central'},{id:'event',on:'2027-02-20'},{id:'shut',shut:1,close:'2027-05-01'},
   {id:'home1',who:'Grades 9 to 12, homeschool included'},{id:'home2',who:'Public, private or home school students'},
-  {id:'status1',k:'Scholarships',who:'Seniors, undocumented or DACA'},{id:'status2',k:'Scholarships',who:'Seniors, US citizens only'},{id:'status3',who:'Grades 9 to 12',tip:'You do not have to be a US citizen.'},{id:'status4',k:'Scholarships',who:'Seniors who are US citizens',tip:'Green card holders cannot apply.'},{id:'status5',who:'Seniors, any citizenship status'},{id:'helper',k:'Volunteering',sum:'Help refugee families move in.'}
+  {id:'status1',k:'Scholarships',who:'Seniors, undocumented or DACA'},{id:'status2',k:'Scholarships',who:'Seniors, US citizens only'},{id:'status3',who:'Grades 9 to 12',tip:'You do not have to be a US citizen.'},{id:'status4',k:'Scholarships',who:'Seniors who are US citizens',tip:'Green card holders cannot apply.'},{id:'status5',who:'Seniors, any citizenship status'},{id:'helper',k:'Volunteering',sum:'Help refugee families move in.'},
+  {id:'middle',t:'Robotics & <b>gears</b>',g:[6,8],who:'Grades 6 to 8',cost:'$20'},{id:'work14',k:'Paid work',who:'Ages 14 to 17'},{id:'work16',k:'Paid work',who:'Ages 16 and up'}
 ].map(o=>({...base,t:'Test '+o.id,...o}));
 let view;const none=()=>null,win={WP:{items,map:{towns:{}},build:v=>{view=v}}};
 const box=vm.createContext({window:win,document:{addEventListener:none,querySelector:none,querySelectorAll:()=>[],body:{dataset:{}}},location:{search:'',origin:''},addEventListener:none,URLSearchParams,URL,innerWidth:1200,localStorage:{getItem:none},sessionStorage:{getItem:none},console});
@@ -25,7 +26,7 @@ is('2027-01-04T00:15:00-05:00','pacific','live');is('2027-01-04T02:58:00-05:00',
 // opens later in the day
 is('2027-02-05T10:00:00-05:00','opening','wait');is('2027-02-05T17:00:00-05:00','opening','live');at('2027-02-05T10:00:00-05:00');assert.equal(view.opens(by.opening),'Opens today at 5 pm');
 // a lottery, then open sign-up. A late round with its own last day.
-says('2027-01-10T12:00:00-05:00','lottery','Lottery closes in 4 days, Jan 14');is('2027-01-15T13:00:00-05:00','lottery','late');is('2027-06-12T00:00:00-04:00','lottery','over');is('2027-03-30T23:00:00-04:00','latefee','late');is('2027-03-31T00:00:00-04:00','latefee','over');
+says('2027-01-10T12:00:00-05:00','lottery','Lottery closes in 4 days, Jan 14');is('2027-01-15T13:00:00-05:00','lottery','late');is('2027-06-12T00:00:00-04:00','lottery','over');is('2027-03-30T23:00:00-04:00','latefee','late');is('2027-03-31T00:00:00-04:00','latefee','over');at('2027-03-30T23:00:00-04:00');assert.ok(view.live(by.latefee));
 is('2027-02-20T23:00:00-05:00','event','live');is('2027-02-01T12:00:00-05:00','shut','over');
 // lists show what's open, then what isn't open yet with the soonest opening first, then what's closed
 at('2027-01-03T12:00:00-05:00');const mix=[{id:'closed',shut:1},{id:'later',later:1,pin:1},{id:'opens2',opens:'2027-03-01',close:'2027-03-02'},{id:'opens1',opens:'2027-01-25',close:'2027-05-01'},{id:'always'},{id:'closes2',close:'2027-04-01'},{id:'closes1',close:'2027-01-09'}].map(o=>({...base,...o}));
@@ -44,5 +45,10 @@ const hits=q=>items.filter(view.find(q)).map(o=>o.id).sort().join(' ');
 for(const q of ['homeschool','home school','home-school','homeschooled','Home schooler'])assert.equal(hits(q),'home1 home2',q);
 for(const q of ['non citizen','non-citizen','noncitizen','not a US citizen','non-US citizen','not a citizen'])assert.equal(hits(q),'status1 status3 status5',q);
 assert.equal(hits('undocumented'),'status1');
+// a grade or an age in the search, a spelling mistake, and a closed program that this year's seniors can't come back to
+assert.equal(hits('7th grade'),'middle');assert.equal(hits('jobs for 14 year olds'),'work14');assert.equal(hits('jobs for 16 year olds'),'work14 work16');assert.equal(hits('robotcis'),'middle');
+assert.ok(!hits('grade 12').split(' ').includes('shut')&&hits('grade 11').split(' ').includes('shut'));
+// the price is on the page, and a name can't put its own code there
+assert.ok(view.info(by.middle).includes('<dt>Cost</dt><dd>$20</dd>'));for(const h of [view.info(by.middle),view.row(by.middle)])assert.ok(h.includes('Robotics &amp; &lt;b&gt;gears&lt;/b&gt;')&&!h.includes('<b>gears'));
 if(!process.env.ZONE_TEST)for(const TZ of ['America/Los_Angeles','Asia/Tokyo','Europe/London']){const r=spawnSync(process.execPath,[fileURLToPath(import.meta.url)],{env:{...process.env,TZ,ZONE_TEST:'1'},encoding:'utf8'});if(r.status)throw new Error('fails when the device is in '+TZ+'\n'+r.stderr)}
 if(!process.env.ZONE_TEST)console.log('date and search checks pass, in four time zones');
