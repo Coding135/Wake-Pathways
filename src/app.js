@@ -409,20 +409,23 @@ function guide(){
 }
 
 /* the monthly deadline sheet: up to 12 of the best things closing in one month, short enough to print on one page.
+   Newsletters take days to go out, so things with 10 or more days left come first, and the rest only fill empty spots.
+   A listing with a must-do step before its deadline has the step's words in "first" and its last day in "by". It leaves the sheet once that day passes.
    It shows the month that is 10 days ahead, so late in a month it is already on the next one. Nothing here needs updating by hand. */
 var ONE={'Paid work':'Job',Internships:'Internship',Volunteering:'Volunteering','Councils and clubs':'Club or team','Summer programs':'Summer program','Classes and events':'Class or event',Competitions:'Contest',Scholarships:'Scholarship'};
 var MOST={'Paid work':3,Internships:3,Volunteering:3,'Councils and clubs':2,'Summer programs':3,'Classes and events':2,Competitions:3,Scholarships:3};
 var closing=function(k){return D.filter(function(o){return !o.shut&&o.close&&!ended(o)&&o.close.slice(0,7)===k})};
 var months=function(){var t=today(),l=[];for(var i=0;i<6;i++){var d=new Date(t.getFullYear(),t.getMonth()+i,1),k=d.getFullYear()+'-'+pad(d.getMonth()+1);if(closing(k).length>5)l.push(k)}return l};
-var nextUp=function(){var t=today(),l=months(),d=new Date(t.getFullYear(),t.getMonth(),t.getDate()+10),k=d.getFullYear()+'-'+pad(d.getMonth()+1);return l.filter(function(m){return m>=k})[0]||l[l.length-1]||''};
+var inDays=function(n){var d=today();d.setDate(d.getDate()+n);return d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate())};
+var nextUp=function(){var l=months(),k=inDays(10).slice(0,7);return l.filter(function(m){return m>=k})[0]||l[l.length-1]||''};
 var sheet=function(k){
-  var n={},pts=function(o){return(o.pin?4:0)+(M.towns[o.town]||o.town==='Countywide'||o.town==='Across NC'?2:o.town==='National'?0:1)+(o.free?1:0)},soonest=function(a,b){return a.close<b.close?-1:a.close>b.close?1:a.id<b.id?-1:1};
-  return closing(k).sort(function(a,b){return pts(b)-pts(a)||soonest(a,b)}).filter(function(o){return(n[o.k]=(n[o.k]||0)+1)<=MOST[o.k]}).slice(0,12).sort(soonest)};
+  var n={},now=inDays(0),far=inDays(10),act=function(o){return o.by||o.close},roomy=function(o){return act(o)>=far?1:0},pts=function(o){return(o.pin?4:0)+(M.towns[o.town]||o.town==='Countywide'||o.town==='Across NC'?2:o.town==='National'?0:1)+(o.free?1:0)},soonest=function(a,b){return a.close<b.close?-1:a.close>b.close?1:a.id<b.id?-1:1};
+  return closing(k).filter(function(o){return act(o)>=now}).sort(function(a,b){return roomy(b)-roomy(a)||pts(b)-pts(a)||soonest(a,b)}).filter(function(o){return(n[o.k]=(n[o.k]||0)+1)<=MOST[o.k]}).slice(0,12).sort(soonest)};
 var called=function(k){return MON[+k.slice(5)-1]};
 var costs=function(o){return /^Free([.,]|$)/.test(o.cost)&&!o.plus?'Free':o.cost};
 /* a long price keeps its first sentence on paper. The screen shows all of it. */
 var brief=function(c){var i=c.length>64?c.search(/\. (?=[A-Z$0-9])/):-1;return i<0?nice(c):nice(c.slice(0,i))+'<span class="noprint">'+nice(c.slice(i))+'</span>'};
-var due=function(o){return'<li class="due"><time datetime="'+o.close+'">'+short(o.close)+'</time><div><h2><a href="/opportunities/'+o.id+'">'+nice(o.t)+'</a></h2><p>'+nice(o.who)+'.</p></div><p class="fact"><b>'+(/^Apply to /.test(o.t)?'School':ONE[o.k])+(WIDE[o.town]&&o.town!=='Online'?'':o.town==='Online'?', online':', '+esc(o.town))+'</b>'+brief(costs(o))+(wait(o)?'. '+(o.opens?opens(o):'Not open yet'):'')+(o.at?'. Closes at '+clock(o.at):'')+'</p></li>'};
+var due=function(o){return'<li class="due"><time datetime="'+o.close+'">'+short(o.close)+'</time><div><h2><a href="/opportunities/'+o.id+'">'+nice(o.t)+'</a></h2><p>'+nice(o.who)+'.'+(o.first?' '+nice(o.first)+'.':'')+'</p></div><p class="fact"><b>'+(/^Apply to /.test(o.t)?'School':ONE[o.k])+(WIDE[o.town]&&o.town!=='Online'?'':o.town==='Online'?', online':', '+esc(o.town))+'</b>'+brief(costs(o))+(wait(o)?'. '+(o.opens?opens(o):'Not open yet'):'')+(o.at?'. Closes at '+clock(o.at):'')+'</p></li>'};
 var duePage=function(k){
   var l=k?sheet(k):[],all=k?closing(k).length:0,ms=months();
   return'<div class="about-top"><h1>'+(k?called(k)+' deadlines':'Deadlines')+'</h1><p>'+(k?(all>l.length?l.length+' picks from <a class="link" href="/opportunities?by=date">'+all+' '+called(k)+' deadlines</a> for middle and high school students in Wake County.':l.length+' things middle and high school students in Wake County can still apply for in '+called(k)+'.'):'Nothing on our list has a deadline coming up right now.')+'</p></div>'+
@@ -432,8 +435,8 @@ var duePage=function(k){
 /* the same list as plain words, with links kept when it is pasted into an email or a newsletter */
 var dueText=function(k,html){
   var l=sheet(k),h=called(k)+' deadlines for Wake County students',n=closing(k).length-l.length,end=(n>0?'There are '+n+' more. ':'')+'Get the links at ';
-  return html?'<h2>'+h+'</h2><ul>'+l.map(function(o){return'<li><b>'+short(o.close)+':</b> <a href="'+location.origin+'/opportunities/'+o.id+'">'+nice(o.t)+'</a>. '+nice(o.who)+'. '+nice(costs(o))+'.</li>'}).join('')+'</ul><p>'+end+'<a href="'+location.origin+'/deadlines">wakepathways.com/deadlines</a>, a free list made by a Wake County high school student.</p>':
-  h+'\n\n'+l.map(function(o){return short(o.close)+': '+o.t+'. '+o.who+'. '+costs(o)+'.'}).join('\n')+'\n\n'+end+'wakepathways.com/deadlines, a free list made by a Wake County high school student.'};
+  return html?'<h2>'+h+'</h2><ul>'+l.map(function(o){return'<li><b>'+short(o.close)+':</b> <a href="'+location.origin+'/opportunities/'+o.id+'">'+nice(o.t)+'</a>. '+nice(o.who)+'. '+nice(costs(o))+'.'+(o.first?' '+nice(o.first)+'.':'')+'</li>'}).join('')+'</ul><p>'+end+'<a href="'+location.origin+'/deadlines">wakepathways.com/deadlines</a>, a free list made by a Wake County high school student.</p>':
+  h+'\n\n'+l.map(function(o){return short(o.close)+': '+o.t+'. '+o.who+'. '+costs(o)+'.'+(o.first?' '+o.first+'.':'')}).join('\n')+'\n\n'+end+'wakepathways.com/deadlines, a free list made by a Wake County high school student.'};
 function deadlines(){
   var box=$('#due'),k,want=(q.get('month')||'').toLowerCase(),named=function(n){return months().filter(function(m){return called(m).toLowerCase()===n})[0]};
   var title=function(){document.title=called(k)+' deadlines for Wake County students | Wake Pathways'};

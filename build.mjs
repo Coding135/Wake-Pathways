@@ -30,7 +30,8 @@ const P=make();P['deadlines.html']=P['deadlines.html'].replace('<!--due-->',()=>
 for(const[f,h]of Object.entries(P))fs.writeFileSync(out+(f==='browse.html'?'opportunities/index.html':f),h);
 // /flyer is the homepage at a second address. The QR code on the printed school flyer opens it, so the visit counts show how many people scanned.
 // Keep it working for as long as flyers are up. Search engines are pointed at / instead, and it stays out of the sitemap.
-fs.writeFileSync(out+'flyer.html',P['index.html']);
+// /friends goes in texts and group chats, and /share goes in messages to groups. Apps and email don't say where a visit came from, so the address does.
+for(const f of ['flyer','friends','share'])fs.writeFileSync(out+f+'.html',P['index.html']);
 const seen=new Set;
 for(const o of items){
   if(!/^[a-z0-9-]+$/.test(o.id)||o.id==='index'||seen.has(o.id))throw new Error('bad or repeated id: '+o.id);seen.add(o.id);
@@ -44,6 +45,7 @@ fs.writeFileSync(out+'robots.txt',`User-agent: *\nAllow: /\n\nSitemap: ${SITE}/s
 
 // every old link has to land on something real
 const conf=JSON.parse(fs.readFileSync('vercel.json','utf8'));
+for(const r of conf.redirects)if(['/flyer','/friends','/share'].includes(r.source))throw new Error('old link hides a counted address: '+r.source);
 for(const r of conf.redirects){const to=r.destination.split('?')[0];if(to.startsWith('/opportunities/')&&!seen.has(to.slice(15)))throw new Error('old link goes nowhere: '+r.source);if(seen.has(r.source.replace('/opportunities/','')))throw new Error('old link hides a listing: '+r.source)}
 for(const r of conf.redirects)if(guides.some(g=>g.path===r.source))throw new Error('old link hides a page: '+r.source);
 // the browse page is written with the words app.js starts from, so nothing changes when the script runs

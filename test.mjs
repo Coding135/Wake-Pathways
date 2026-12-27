@@ -54,5 +54,15 @@ assert.equal(hits('7th grade'),'middle');assert.equal(hits('jobs for 14 year old
 assert.ok(!hits('grade 12').split(' ').includes('shut')&&hits('grade 11').split(' ').includes('shut'));
 // the price is on the page, and a name can't put its own code there
 assert.ok(view.info(by.middle).includes('<dt>Cost</dt><dd>$20</dd>'));for(const h of [view.info(by.middle),view.row(by.middle)])assert.ok(h.includes('Robotics &amp; &lt;b&gt;gears&lt;/b&gt;')&&!h.includes('<b>gears'));
+// the newsletter sheet: things with 10 days left come first, and one with an early step leaves when that step is over
+{const kinds=['Paid work','Internships','Volunteering','Summer programs','Competitions','Scholarships'],made=[];
+for(let i=0;i<18;i++)made.push({...base,id:'near'+i,t:'Near '+i,k:kinds[i%6],pin:1,close:'2027-01-08'},{...base,id:'far'+i,t:'Far '+i,k:kinds[i%6],close:'2027-01-28'});
+made.push({...base,id:'step',t:'Step',k:'Councils and clubs',pin:1,close:'2027-01-31',by:'2027-01-16',first:'Go to a meeting January 16 first'});
+const list=view.shown,keep=list.splice(0,list.length,...made),ids=iso=>{at(iso);return Array.from(view.sheet('2027-01'),o=>o.id)};
+try{let l=ids('2027-01-06T12:00:00-05:00');assert.equal(l.length,12);assert.ok(l.includes('step')&&!l.some(i=>i.startsWith('near')),'near deadlines took a spot: '+l);
+for(const h of [view.dueText('2027-01'),view.dueText('2027-01',1),view.duePage('2027-01')])assert.ok(h.includes('Go to a meeting January 16 first.'));
+assert.ok(!ids('2027-01-17T12:00:00-05:00').includes('step'),'the step is over');
+list.splice(0,list.length,...made.filter(o=>!o.id.startsWith('far')));l=ids('2027-01-06T12:00:00-05:00');assert.equal(l.length,12);assert.ok(l.includes('near0'),'near ones fill empty spots')}
+finally{list.splice(0,list.length,...keep)}}
 if(!process.env.ZONE_TEST)for(const TZ of ['America/Los_Angeles','Asia/Tokyo','Europe/London']){const r=spawnSync(process.execPath,[fileURLToPath(import.meta.url)],{env:{...process.env,TZ,ZONE_TEST:'1'},encoding:'utf8'});if(r.status)throw new Error('fails when the device is in '+TZ+'\n'+r.stderr)}
 if(!process.env.ZONE_TEST)console.log('date and search checks pass, in four time zones');
