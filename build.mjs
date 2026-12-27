@@ -26,7 +26,7 @@ const pic=o=>{const f=photos.of[o.id],p=photos.photos[f],k=o.in[0]||'anything';
 // "Keep count of" on a job, volunteering or internship: what to write down while you do it. 0 means it's a one-day thing and doesn't need one.
 for(const o of items)if(['Paid work','Volunteering','Internships'].includes(o.k)){if(o.log===undefined)console.log('no "Keep count of" yet: '+o.id);else if(o.log&&(o.log.length>95||/[\u2013\u2014;!.]$|[\u2013\u2014;!]/.test(o.log)))throw new Error('fix the "Keep count of" line: '+o.id)}
 
-const P=make();
+const P=make();P['deadlines.html']=P['deadlines.html'].replace('<!--due-->',()=>view.duePage(view.nextUp()));
 for(const[f,h]of Object.entries(P))fs.writeFileSync(out+(f==='browse.html'?'opportunities/index.html':f),h);
 // /flyer is the homepage at a second address. The QR code on the printed school flyer opens it, so the visit counts show how many people scanned.
 // Keep it working for as long as flyers are up. Search engines are pointed at / instead, and it stays out of the sitemap.
@@ -38,7 +38,7 @@ for(const o of items){
   fs.writeFileSync(out+'opportunities/'+o.id+'.html',fix(page({id:'listing',item:o.id,path:'/opportunities/'+o.id,title:esc(o.t)+' | Wake Pathways',desc:esc(d),body:`<div class="page wrap"><div id="one">${view.backTo(o,'',0)}<div class="one"><div>${view.info(o)}</div>${pic(o)}</div></div><section class="more" id="more">${view.more(o,0)}</section></div>`})));
 }
 for(const g of guides)fs.writeFileSync(out+g.path.slice(1)+'.html',P[g.path]=fix(page({id:'guide',path:g.path,title:g.title+' | Wake Pathways',desc:g.desc,body:guideBody(g,items,view)})));
-const urls=[['/'],...guides.map(g=>[g.path]),['/opportunities'],['/write-it-down'],['/about'],['/suggest'],['/contact'],['/privacy'],...items.filter(o=>shown.has(o.id)).map(o=>['/opportunities/'+o.id,o.ck])];
+const urls=[['/'],...guides.map(g=>[g.path]),['/opportunities'],['/deadlines'],['/write-it-down'],['/about'],['/suggest'],['/contact'],['/privacy'],...items.filter(o=>shown.has(o.id)).map(o=>['/opportunities/'+o.id,o.ck])];
 fs.writeFileSync(out+'sitemap.xml','<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n'+urls.map(([u,d])=>`<url><loc>${SITE}${u}</loc>${d?`<lastmod>${d}</lastmod>`:''}</url>`).join('\n')+'\n</urlset>\n');
 fs.writeFileSync(out+'robots.txt',`User-agent: *\nAllow: /\n\nSitemap: ${SITE}/sitemap.xml\n`);
 

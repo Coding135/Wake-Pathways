@@ -396,6 +396,40 @@ function guide(){
   $$('.group').forEach(function(g){if(!$('.row',g))g.remove()});
 }
 
+/* the monthly deadline sheet: up to 12 of the best things closing in one month, short enough to print on one page.
+   It shows the month that is 10 days ahead, so late in a month it is already on the next one. Nothing here needs updating by hand. */
+var ONE={'Paid work':'Job',Internships:'Internship',Volunteering:'Volunteering','Councils and clubs':'Club or team','Summer programs':'Summer program','Classes and events':'Class or event',Competitions:'Contest',Scholarships:'Scholarship'};
+var MOST={'Paid work':3,Internships:3,Volunteering:3,'Councils and clubs':2,'Summer programs':3,'Classes and events':2,Competitions:3,Scholarships:3};
+var closing=function(k){return D.filter(function(o){return !o.shut&&o.close&&!ended(o)&&o.close.slice(0,7)===k})};
+var months=function(){var t=today(),l=[];for(var i=0;i<6;i++){var d=new Date(t.getFullYear(),t.getMonth()+i,1),k=d.getFullYear()+'-'+pad(d.getMonth()+1);if(closing(k).length>5)l.push(k)}return l};
+var nextUp=function(){var t=today(),l=months(),d=new Date(t.getFullYear(),t.getMonth(),t.getDate()+10),k=d.getFullYear()+'-'+pad(d.getMonth()+1);return l.filter(function(m){return m>=k})[0]||l[l.length-1]||''};
+var sheet=function(k){
+  var n={},pts=function(o){return(o.pin?4:0)+(M.towns[o.town]||o.town==='Countywide'||o.town==='Across NC'?2:o.town==='National'?0:1)+(o.free?1:0)},soonest=function(a,b){return a.close<b.close?-1:a.close>b.close?1:a.id<b.id?-1:1};
+  return closing(k).sort(function(a,b){return pts(b)-pts(a)||soonest(a,b)}).filter(function(o){return(n[o.k]=(n[o.k]||0)+1)<=MOST[o.k]}).slice(0,12).sort(soonest)};
+var called=function(k){return MON[+k.slice(5)-1]};
+var costs=function(o){return /^Free([.,]|$)/.test(o.cost)&&!o.plus?'Free':o.cost};
+/* a long price keeps its first sentence on paper. The screen shows all of it. */
+var brief=function(c){var i=c.length>64?c.search(/\. (?=[A-Z$0-9])/):-1;return i<0?nice(c):nice(c.slice(0,i))+'<span class="noprint">'+nice(c.slice(i))+'</span>'};
+var due=function(o){return'<li class="due"><time datetime="'+o.close+'">'+short(o.close)+'</time><div><h2><a href="/opportunities/'+o.id+'">'+nice(o.t)+'</a></h2><p>'+nice(o.who)+'.</p></div><p class="fact"><b>'+(/^Apply to /.test(o.t)?'School':ONE[o.k])+(WIDE[o.town]&&o.town!=='Online'?'':o.town==='Online'?', online':', '+esc(o.town))+'</b>'+brief(costs(o))+(wait(o)?'. '+(o.opens?opens(o):'Not open yet'):'')+(o.at?'. Closes at '+clock(o.at):'')+'</p></li>'};
+var duePage=function(k){
+  var l=k?sheet(k):[],all=k?closing(k).length:0,ms=months();
+  return'<div class="about-top"><h1>'+(k?called(k)+' deadlines':'Deadlines')+'</h1><p>'+(k?'What middle and high school students in Wake County can still apply for in '+called(k)+'.':'Nothing on our list has a deadline coming up right now.')+'</p></div>'+
+  (k?'<div class="acts noprint"><button class="btn" id="print">Print it on one page</button><button class="btn line" id="copy">Copy it for a newsletter</button></div>':'')+
+  (ms.length>1?'<nav class="months noprint" aria-label="Pick a month">'+ms.map(function(m){return'<a href="/deadlines?month='+called(m).toLowerCase()+'"'+(m===k?' aria-current="page"':'')+'>'+called(m)+'</a>'}).join('')+'</nav>':'')+
+  '<ol class="dues">'+l.map(due).join('')+'</ol><p class="alld noprint"><a class="link" href="/opportunities?by=date">'+(all>l.length?'See all '+all+' '+called(k)+' deadlines and the ones after':'See every deadline')+'</a></p>'};
+/* the same list as plain words, with links kept when it is pasted into an email or a newsletter */
+var dueText=function(k,html){
+  var l=sheet(k),h=called(k)+' deadlines for Wake County students',n=closing(k).length-l.length,end=(n>0?'There are '+n+' more. ':'')+'Get the links at ';
+  return html?'<h2>'+h+'</h2><ul>'+l.map(function(o){return'<li><b>'+short(o.close)+':</b> <a href="'+location.origin+'/opportunities/'+o.id+'">'+nice(o.t)+'</a>. '+nice(o.who)+'. '+nice(costs(o))+'.</li>'}).join('')+'</ul><p>'+end+'<a href="'+location.origin+'/deadlines">wakepathways.com/deadlines</a>, a free list made by a Wake County high school student.</p>':
+  h+'\n\n'+l.map(function(o){return short(o.close)+': '+o.t+'. '+o.who+'. '+costs(o)+'.'}).join('\n')+'\n\n'+end+'wakepathways.com/deadlines, a free list made by a Wake County high school student.'};
+function deadlines(){
+  var want=(q.get('month')||'').toLowerCase(),k=months().filter(function(m){return called(m).toLowerCase()===want})[0]||nextUp(),box=$('#due');
+  box.innerHTML=duePage(k);if(!k)return;document.title=called(k)+' deadlines for Wake County students | Wake Pathways';
+  $('#print').onclick=function(){print()};
+  $('#copy').onclick=function(){var t=dueText(k),ok=function(){toast('Copied. Paste it into your newsletter.')},old=function(){var a=document.createElement('textarea');a.value=t;document.body.appendChild(a);a.select();try{document.execCommand('copy');ok()}catch(e){}a.remove()};
+    try{navigator.clipboard.write([new ClipboardItem({'text/plain':new Blob([t],{type:'text/plain'}),'text/html':new Blob([dueText(k,1)],{type:'text/html'})})]).then(ok,old)}catch(e){old()}};
+}
+
 /* saved */
 function listPage(){
   var l=mine().map(function(i){return byId[i]}).filter(Boolean),m=$('#mine');
@@ -435,7 +469,7 @@ function contact(){
   if(o){$('h1').textContent='What\u2019s wrong with it?';$('#why').innerHTML='You\u2019re writing about <b>'+nice(o.t)+'</b>. Tell us what looks off and we\u2019ll check it against the official page.';$('#form label span').textContent='What should we fix?'}
 }
 
-if(still){window.WP.build({info:info,alt:ALT,more:more,backTo:backTo,shown:D,row:row,rank:rank,ahead:ahead,over:over,wait:wait,live:live,late:late,soon:soon,opens:opens,find:find,ical:ical});return}
+if(still){window.WP.build({info:info,alt:ALT,more:more,backTo:backTo,shown:D,row:row,rank:rank,ahead:ahead,over:over,wait:wait,live:live,late:late,soon:soon,opens:opens,find:find,ical:ical,sheet:sheet,duePage:duePage,nextUp:nextUp,dueText:dueText});return}
 
 /* the visit counter gets the page, never the search words or choices in the address */
 window.va=window.va||function(){(window.vaq=window.vaq||[]).push(arguments)};
@@ -447,5 +481,5 @@ var sh=$('.sheet'),mb=$('.menu-b');
 if(sh){var tog=function(v){sh.classList.toggle('open',v);sh.inert=!v;mb.setAttribute('aria-expanded',v);document.documentElement.style.overflow=v?'hidden':'';(v?$('button',sh):mb).focus({preventScroll:true})};sh.inert=true;mb.onclick=function(){tog(true)};$('button',sh).onclick=function(){tog(false)};sh.addEventListener('click',function(e){if(e.target.closest('a'))tog(false)});addEventListener('keydown',function(e){if(e.key==='Escape'&&sh.classList.contains('open'))tog(false)})}
 paintCount();
 (function(){var u=(sess('wp-search')||{}).u;if(u&&document.body.dataset.page!=='browse')$$('header a[href="/opportunities"],.nav a[href="/opportunities"],.sheet a[href="/opportunities"],footer a[href="/opportunities"]').forEach(function(x){x.setAttribute('href','/opportunities'+u)})})();
-({home:home,browse:browse,listing:listing,list:listPage,guide:guide,suggest:suggest,contact:contact}[document.body.dataset.page]||function(){})();
+({home:home,browse:browse,listing:listing,list:listPage,guide:guide,deadlines:deadlines,suggest:suggest,contact:contact}[document.body.dataset.page]||function(){})();
 })();

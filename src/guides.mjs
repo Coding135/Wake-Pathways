@@ -6,6 +6,9 @@ const wake=o=>WAKE.has(o.town),tri=o=>TRI.has(o.town);
 const from=o=>{const m=o.who.match(/\bages? (\d{1,2})/i)||o.who.match(/\b(\d{1,2})(?:\+| and up| or older| and older)/);return m?+m[1]:o.g[0]+5};
 const kind=k=>o=>o.k===k,is=(...f)=>o=>f.every(g=>g(o)),into=(...t)=>o=>t.some(x=>o.in.includes(x));
 const L=(t,h)=>`<a class="link" href="${h}">${t}</a>`,X=(t,h)=>`<a class="link" href="${h}" target="_blank" rel="noopener">${t}</a>`;
+// open to someone anywhere in the state: statewide, online or national, but not the ones that need something from Wake County
+const inNC=o=>o.town==='Across NC',net=o=>o.town==='Online'&&!/Wake County/.test(o.who+o.org),far=o=>!tri(o)&&!['Across NC','Online','National','New Hill','Moncure','Pittsboro','Hillsborough'].includes(o.town);
+const SENIORS=new Set(['north-carolina-teaching-fellows-program','next-nc-scholarship','robert-e-barnhill-sr-scholarship','charles-edward-cathey-scholarship','do-it-4-w-scholarship','common-ground-scholarship','jim-graham-emerging-cooperators-scholarship','nc-hispanic-college-fund','nchsaa-athlete-scholarships','data-center-careers-scholarship']);
 const all=q=>'/opportunities?'+q;
 const PERMIT=X('state work permit','https://www.labor.nc.gov/workplace-rights/youth-employment-rules/apply-youth-employment-certificate'),HOURS=X('NC Department of Labor','https://www.labor.nc.gov/workplace-rights/youth-employment-rules/work-hour-limitations-youths'),BUS=X('Youth GoPass','https://gotriangle.org/youth-gopass');
 const RIDE=`Need a ride? If you’re 13 to 18, GoRaleigh and GoTriangle buses are free with a ${BUS}. A parent signs you up.`;
@@ -67,6 +70,11 @@ export const guides=[
  groups:[['Paid jobs',is(kind('Paid work'),o=>o.town==='Cary')],['Clubs, councils and teams',is(kind('Councils and clubs'),o=>o.town==='Cary')],['Volunteering',is(kind('Volunteering'),o=>o.town==='Cary')],['Classes and events',is(kind('Classes and events'),o=>o.town==='Cary')],['Scholarships',is(kind('Scholarships'),o=>o.town==='Cary')]],
  all:['See everything in Cary',all('town=Cary')],
  know:['GoCary buses are free for everyone through June 2027.','The Town of Cary often opens sign-ups to residents first, so check both dates.',FRESH]},
+{path:'/north-carolina',title:'Opportunities for middle and high school students anywhere in North Carolina',desc:'Jobs, internships, volunteering, free summer programs, contests, online classes and scholarships open to students in every part of North Carolina.',
+ h1:'What you can do from anywhere in North Carolina',lead:'You don’t have to live in Wake County for these. Some are online, some take students from the whole state, and some take students from the whole country.',
+ groups:[['Jobs and internships',o=>(inNC(o)||net(o))&&['Paid work','Internships'].includes(o.k)],['Volunteering and councils',o=>(inNC(o)||net(o))&&['Volunteering','Councils and clubs'].includes(o.k)],['Free summer programs in the state',is(kind('Summer programs'),o=>inNC(o)||far(o),o=>/^Free/.test(o.cost))],['Contests for North Carolina students',is(kind('Competitions'),inNC)],['Classes and talks online',is(kind('Classes and events'),net)],['Scholarships for North Carolina seniors',o=>SENIORS.has(o.id)],['Open to students in every state',is(o=>o.town==='National',o=>!!o.pin)]],
+ all:['See everything open to the whole state',all('town=Across+NC&town=Online&town=National&town=far')],
+ know:[`Wake Pathways started in Wake County, so that’s where most of our local listings are. If you know a good one in your county, ${L('send it to us','/suggest')}.`,'A summer program at a college often comes with a dorm room, so it can work even if it’s hours away. The listing says what housing costs.',FRESH]},
 {path:'/raleigh',title:'Things for teens to do in Raleigh, NC: jobs, clubs, volunteering and camps',desc:'Jobs, internships, clubs, volunteering, camps and classes for middle and high school students in Raleigh, North Carolina.',
  h1:'What teens can do in Raleigh',lead:'You usually don’t have to live in Raleigh to join in. If something is only for residents, the listing says so.',
  groups:[['Paid jobs',is(kind('Paid work'),o=>o.town==='Raleigh')],['Internships',is(kind('Internships'),o=>o.town==='Raleigh')],['Volunteering',is(kind('Volunteering'),o=>o.town==='Raleigh')],['Clubs and councils',is(kind('Councils and clubs'),o=>o.town==='Raleigh')],['Summer programs',is(kind('Summer programs'),o=>o.town==='Raleigh')],['Classes and events',is(kind('Classes and events'),o=>o.town==='Raleigh')]],
@@ -74,7 +82,7 @@ export const guides=[
  know:[RIDE,FRESH]}];
 
 // what the foot of every page calls them
-export const NAMES=[['/volunteering','Volunteering'],['/volunteering-in-cary','Volunteering in Cary'],['/volunteering-in-raleigh','Volunteering in Raleigh'],['/volunteering-from-home','Volunteering from home'],['/jobs','Jobs for teens'],['/internships','Internships'],['/summer-programs','Summer programs'],['/free-summer-programs','Free summer programs'],['/scholarships','Scholarships'],['/middle-school','Middle school'],['/cary','Cary'],['/raleigh','Raleigh']];
+export const NAMES=[['/volunteering','Volunteering'],['/volunteering-in-cary','Volunteering in Cary'],['/volunteering-in-raleigh','Volunteering in Raleigh'],['/volunteering-from-home','Volunteering from home'],['/jobs','Jobs for teens'],['/internships','Internships'],['/summer-programs','Summer programs'],['/free-summer-programs','Free summer programs'],['/scholarships','Scholarships'],['/middle-school','Middle school'],['/cary','Cary'],['/raleigh','Raleigh'],['/north-carolina','All of North Carolina'],['/deadlines','Deadlines to print']];
 
 export const guideBody=(g,items,v)=>{
   const taken=new Set,secs=g.groups.map(([h,f,n=10])=>{
