@@ -45,6 +45,10 @@ const hits=q=>items.filter(view.find(q)).map(o=>o.id).sort().join(' ');
 for(const q of ['homeschool','home school','home-school','homeschooled','Home schooler'])assert.equal(hits(q),'home1 home2',q);
 for(const q of ['non citizen','non-citizen','noncitizen','not a US citizen','non-US citizen','not a citizen'])assert.equal(hits(q),'status1 status3 status5',q);
 assert.equal(hits('undocumented'),'status1');
+// a search puts names first, then who runs it, then the rest. Closed listings go last, and scholarships wait unless the search asks for them.
+at('2026-12-26T12:00:00-05:00');const pool=[{id:'garden',k:'Volunteering',sum:'Plant food for a nursing home.'},{id:'ward',k:'Volunteering',t:'Hospital volunteers',sum:'Help nurses.'},{id:'award',k:'Scholarships',t:'Nursing award',close:'2027-01-02'},{id:'camp',k:'Summer programs',t:'Robotics camp',sum:'Build.'},{id:'cup',t:'Robotics cup',close:'2026-12-30'},{id:'old',t:'Robotics league',shut:1},{id:'shift',k:'Paid work',t:'Pool aide'},{id:'talk',k:'Classes and events',t:'Talk about jobs'}].map(o=>({...base,t:'Test',...o}));
+const first=q=>{const h=view.find(q),r=pool.filter(h);return Array.from(view.order(r,h)).flatMap(k=>r.filter(o=>o.k===k).sort(view.best(h))).map(o=>o.id).join(' ')};
+assert.equal(first('nursing'),'ward garden award');assert.equal(first('nursing scholarship'),'award');assert.equal(first('robotics'),'cup old camp');assert.equal(first('jobs'),'shift talk');
 // a grade or an age in the search, a spelling mistake, and a closed program that this year's seniors can't come back to
 assert.equal(hits('7th grade'),'middle');assert.equal(hits('jobs for 14 year olds'),'work14');assert.equal(hits('jobs for 16 year olds'),'work14 work16');assert.equal(hits('robotcis'),'middle');
 assert.ok(!hits('grade 12').split(' ').includes('shut')&&hits('grade 11').split(' ').includes('shut'));

@@ -1,5 +1,7 @@
 (function(){
 'use strict';
+/* if the listings never arrive, the menu still works and the page says what went wrong */
+var lost=!window.WP;if(lost){window.WP={items:[],map:{towns:{}}};document.documentElement.className='lost'}
 var still=!!window.WP.build,D=window.WP.items,M=window.WP.map,$=function(s,r){return(r||document).querySelector(s)},$$=function(s,r){return[].slice.call((r||document).querySelectorAll(s))};
 var esc=function(s){return String(s).replace(/[&<>"]/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]})};
 var nice=function(s){return esc(s).replace(/(\w)'(\w)/g,'$1\u2019$2').replace(/(\w)'/g,'$1\u2019')};
@@ -218,7 +220,7 @@ function mapInit(){
 /* search: whole words, plurals and the everyday words students use for the same thing */
 var find=(function(){
   var flat=function(s){return s.normalize('NFD').replace(/[\u0300-\u036f'\u2019]/g,'').toLowerCase().replace(/[^a-z0-9]+/g,' ').trim()};
-  var KIN=['coding code programming software computer computers','drama theater theatre acting actor','cooking cook baking bake baker bakery culinary chef','poetry poem poet','newspaper journalism journalist news reporter','politics political government election legislature','lawyer law legal trial','vet veterinary veterinarian vetcamp','babysitting babysit babysitter childcare daycare','hiking hike','biking bike cycling bicycle','swimming swim','investing invest investment stock finance','climate environment environmental sustainability','emt ems paramedic','movie film cinema filmmaking','aviation pilot flight flying airport airplane aerospace','photography photo photograph photographer','hispanic latino latina latinx','architecture architect','sewing sew fashion quilt stitch','disability disabled','singing sing choir chorus','robotics robot','contest competition','biology bio','retail store cashier'].map(function(l){return l.split(' ')});
+  var KIN=['coding code programming software computer computers','drama theater theatre acting actor','cooking cook baking bake baker bakery culinary chef','poetry poem poet','newspaper journalism journalist news reporter','politics political government election legislature','lawyer law legal trial','vet veterinary veterinarian vetcamp','babysitting babysit babysitter childcare daycare','hiking hike','biking bike cycling bicycle','swimming swim','investing invest investment stock finance','climate environment environmental sustainability','emt ems paramedic','movie film cinema filmmaking','aviation pilot flight flying airport airplane aerospace','photography photo photograph photographer','hispanic latino latina latinx','architecture architect','sewing sew fashion quilt stitch','disability disabled','singing sing choir chorus','robotics robot','contest competition','biology bio','retail store cashier','walk walker walking'].map(function(l){return l.split(' ')});
   var ALSO={music:['band','orchestra','choir','chorus']};['medical','medicine','doctor','healthcare','nurse','nursing'].forEach(function(w,i,l){ALSO[w]=l.concat('hospital')});
   var KINDS={'Paid work':'paidjob','Volunteering':'volunteer','Competitions':'contest','Scholarships':'scholarship'},TAGS={animals:'animals',outside:'outside outdoors nature',science:'science stem',business:'business'};
   /* names made of two common words only count together */
@@ -246,6 +248,10 @@ var find=(function(){
     return memo[w]={w:w,start:start,more:more};
   };
   var fit=function(h,p){return(p.start?h.indexOf((p.start>1?'':' ')+p.w)>=0:word(h,p.w))||p.more.some(function(x){return word(h,x)})};
+  /* how well a listing answers one word: the name counts most, then who runs it, then what it says. The exact word beats a related one, and a nursing home or a turtle hospital isn't about nursing.
+     A word for a kind of thing, like jobs or scholarships, puts that whole kind first. */
+  var part=function(s){s=flat(s).replace(/\bnursing homes?\b/g,'carehome').replace(/\bturtle hospital\b/g,'turtle rescue');NAMES.concat(MEANS,SAME).forEach(function(n){if(s.search(n[0])>=0)s+=' '+n[1]});return' '+s+' '};
+  var near=function(o,p){var all=[p.w].concat(p.more);if(all.indexOf(KINDS[o.k])>=0)return 7;if(all.indexOf('paidjob')>=0)return 0;var b=o.bits||(o.bits=[part(o.t),part(o.org),part(o.sum)]),n=0;b.forEach(function(h,i){var top=[6,4,2][i];n=Math.max(n,(p.start?h.indexOf((p.start>1?'':' ')+p.w)>=0:word(h,p.w))?top:p.more.some(function(x){return word(h,x)})?top-1:0)});return n};
   /* a word nothing matches is probably a typo, so try the closest word that listings do use */
   var bank,apart=function(a,b){var p=[],c=[],o,i,j;for(j=0;j<=b.length;j++)c[j]=j;for(i=1;i<=a.length;i++){o=p;p=c;c=[i];for(j=1;j<=b.length;j++){c[j]=Math.min(p[j]+1,c[j-1]+1,p[j-1]+(a[i-1]===b[j-1]?0:1));if(i>1&&j>1&&a[i-1]===b[j-2]&&a[i-2]===b[j-1])c[j]=Math.min(c[j],o[j-2]+1)}}return c[b.length]};
   var typo={},mend=function(w){
@@ -263,12 +269,19 @@ var find=(function(){
     var l=s.split(' ').filter(Boolean),k=l.filter(function(x){return !SKIP.test(x)&&!(/^programs?$/.test(x)&&l.indexOf('summer')<0)});if(k.length||g||y||hi||lo)l=k;
     var fixed=[];l=l.map(function(w){var x=mend(w);if(x!==w)fixed.push([w,x]);return plan(x)});
     var hit=function(o){return(!g||fits(o,g))&&(!y||aged(o,y))&&(!hi&&!lo||hi&&o.g[1]>8||lo&&o.g[0]<9)&&l.every(function(p){return fit(text(o),p)})};
+    var seen={};hit.score=function(o){return o.id in seen?seen[o.id]:seen[o.id]=l.reduce(function(n,p){return n+near(o,p)},0)};hit.money=l.some(function(p){return p.w==='scholarship'||p.more.indexOf('scholarship')>=0});
     hit.fixed=fixed;hit.status=l.some(function(p){return p.w==='noncitizen'});return hit;
   };
   /* read every listing before the first letter is typed, so that letter doesn't wait */
   look.warm=function(){D.forEach(text)};
   return look;
 })();
+
+var KS=['Volunteering','Internships','Paid work','Summer programs','Scholarships','Councils and clubs','Classes and events','Competitions'];
+/* a search puts the best match first and closed listings last. The section with the best match comes first too, and a tie goes to the one that closes soonest.
+   Scholarships wait behind things to do unless the search asks for them. */
+var best=function(hit){return function(x,y){return(over(x)?1:0)-(over(y)?1:0)||hit.score(y)-hit.score(x)||ahead(x,y)}};
+var order=function(r,hit){var top={};r.forEach(function(o){var s=over(o)?-1:hit.score(o)-(o.k==='Scholarships'&&!hit.money?2:0),d=live(o)&&!wait(o)?when(o):'9',t=top[o.k];if(!t||s>t[0]||s===t[0]&&d<t[1])top[o.k]=[s,d]});return KS.filter(function(k){return top[k]}).sort(function(a,b){return top[b][0]-top[a][0]||(top[a][1]<top[b][1]?-1:top[a][1]>top[b][1]?1:0)||KS.indexOf(a)-KS.indexOf(b)})};
 
 /* browse */
 function browse(){
@@ -278,7 +291,6 @@ function browse(){
   if(q.get('city')&&!q.has('town'))q.set('town',q.get('city').toLowerCase().replace(/(^|[ -])[a-z]/g,function(c){return c.toUpperCase()}));
   if(q.get('search')&&!q.has('q'))q.set('q',q.get('search'));
   if(q.get('is_free')==='true')q.set('price','free');if(q.get('sort')==='deadline_asc')q.set('by','date');
-  var KS=['Volunteering','Internships','Paid work','Summer programs','Scholarships','Councils and clubs','Classes and events','Competitions'];
   var KP={'Volunteering':'volunteering','Internships':'internships','Paid work':'paid jobs','Summer programs':'summer programs','Scholarships':'scholarships','Councils and clubs':'councils and clubs','Classes and events':'classes and events','Competitions':'competitions'};
   var towns={};D.forEach(function(o){towns[o.town]=1});
   var near=Object.keys(M.towns).filter(function(t){return towns[t]}).sort(),far=Object.keys(towns).filter(function(t){return near.indexOf(t)<0&&!WIDE[t]&&t!=='Durham'&&t!=='Chapel Hill'});
@@ -319,10 +331,10 @@ function browse(){
     $('#ck').textContent=checked;$('#ck').hidden=!checked||!r.length;
     var one=has('type')||!!st.q.trim(),base=st.type.length>1?12:one?30:6,head=function(h,n,l,more){return '<section class="group" data-k="'+h+'"><div class="gh"><h2>'+h+'<small>'+n+(n===1?' listing':' listings')+'</small>'+(h==='Paid work'?'<small class="tip">Under 18, you also need a <a class="link" href="https://www.labor.nc.gov/workplace-rights/youth-employment-rules/apply-youth-employment-certificate" target="_blank" rel="noopener">state work permit</a>.</small>':'')+'</h2></div><div><ul class="rows">'+l.map(function(o,i){return(!st.by&&cw(o)&&(!i||!cw(l[i-1]))?'<li class="hs cw">All over the county</li>':'')+row(o)}).join('')+'</ul>'+(more||'')+'</div></section>'};
     var G=st.by?r.reduce(function(m,o){var d=day(when(o)),k=MON[d.getMonth()]+(d.getFullYear()===today().getFullYear()?'':' '+d.getFullYear());(m[k]=m[k]||[]).push(o);return m},{}):0;
-    if(G)r.sort(rank);
+    if(G)r.sort(rank);var hit=st.q.trim()?find(st.q):0;
     $('#res').innerHTML=(r.length&&st.q.trim()&&find(st.q).status?'<p class="note">Each of these takes some students who aren\u2019t US citizens. One may take green cards only, and another may take refugees or DACA, so check who can apply.</p>':'')+(!r.length?'<div class="empty"><h2>Nothing fits all of that.</h2><p>Try a different town, grade or word. Most of what\u2019s in Raleigh is open to students from anywhere in the county.</p><button class="link" id="reset">Clear all</button></div>':
       G?Object.keys(G).sort(function(x,y){return when(G[x][0])<when(G[y][0])?-1:1}).map(function(k){return head(k,G[k].length,G[k].sort(rank))}).join(''):
-      KS.map(function(k){var l=r.filter(function(o){return o.k===k}).sort(near1),n=base+(ex[k]||0);if(!l.length)return'';if(l.length<=n+2)n=l.length;
+      (hit?order(r,hit):KS).map(function(k){var l=r.filter(function(o){return o.k===k}).sort(hit?function(x,y){return cw(x)-cw(y)||best(hit)(x,y)}:near1),n=base+(ex[k]||0);if(!l.length)return'';if(l.length<=n+2)n=l.length;
         return head(k,l.length,l.slice(0,n),l.length>n?(one?'<button class="btn line more" data-more="'+k+'">Show '+Math.min(30,l.length-n)+' more</button>':'<button class="btn line more" data-type="'+k+'">Show all '+l.length+'</button>'):'')}).join(''));
     /* a long section says what comes after it, so nobody has to scroll past 40 internships to reach the jobs */
     var S=$$('#res .group');S.forEach(function(g,i){var t=S[i+1];if(!t||$$('.row',g).length<9)return;var k=t.dataset.k;$('.gh',g).insertAdjacentHTML('beforeend','<button class="link" type="button" data-skip>Skip to '+(KS.indexOf(k)<0?k:k.toLowerCase())+'</button>')});
@@ -413,7 +425,7 @@ var brief=function(c){var i=c.length>64?c.search(/\. (?=[A-Z$0-9])/):-1;return i
 var due=function(o){return'<li class="due"><time datetime="'+o.close+'">'+short(o.close)+'</time><div><h2><a href="/opportunities/'+o.id+'">'+nice(o.t)+'</a></h2><p>'+nice(o.who)+'.</p></div><p class="fact"><b>'+(/^Apply to /.test(o.t)?'School':ONE[o.k])+(WIDE[o.town]&&o.town!=='Online'?'':o.town==='Online'?', online':', '+esc(o.town))+'</b>'+brief(costs(o))+(wait(o)?'. '+(o.opens?opens(o):'Not open yet'):'')+(o.at?'. Closes at '+clock(o.at):'')+'</p></li>'};
 var duePage=function(k){
   var l=k?sheet(k):[],all=k?closing(k).length:0,ms=months();
-  return'<div class="about-top"><h1>'+(k?called(k)+' deadlines':'Deadlines')+'</h1><p>'+(k?l.length+' things middle and high school students in Wake County can still apply for in '+called(k)+'.':'Nothing on our list has a deadline coming up right now.')+'</p></div>'+
+  return'<div class="about-top"><h1>'+(k?called(k)+' deadlines':'Deadlines')+'</h1><p>'+(k?(all>l.length?l.length+' picks from <a class="link" href="/opportunities?by=date">'+all+' '+called(k)+' deadlines</a> for middle and high school students in Wake County.':l.length+' things middle and high school students in Wake County can still apply for in '+called(k)+'.'):'Nothing on our list has a deadline coming up right now.')+'</p></div>'+
   (k?'<div class="acts noprint"><button class="btn" id="print">Print it on one page</button><button class="btn line" id="copy">Copy it for a newsletter</button></div>':'')+
   (ms.length>1?'<nav class="months noprint" aria-label="Pick a month">'+ms.map(function(m){return'<a href="/deadlines?month='+called(m).toLowerCase()+'"'+(m===k?' aria-current="page"':'')+'>'+called(m)+'</a>'}).join('')+'</nav>':'')+
   '<ol class="dues">'+l.map(due).join('')+'</ol><p class="alld noprint"><a class="link" href="/opportunities?by=date">'+(all>l.length?'See all '+all+' '+called(k)+' deadlines and the ones after':'See every deadline')+'</a></p>'};
@@ -482,7 +494,7 @@ function contact(){
   if(o){$('h1').textContent='What\u2019s wrong with it?';$('#why').innerHTML='You\u2019re writing about <b>'+nice(o.t)+'</b>. Tell us what looks off and we\u2019ll check it against the official page.';$('#form label span').textContent='What should we fix?'}
 }
 
-if(still){window.WP.build({info:info,alt:ALT,more:more,backTo:backTo,shown:D,row:row,rank:rank,ahead:ahead,over:over,wait:wait,live:live,late:late,soon:soon,opens:opens,find:find,ical:ical,sheet:sheet,duePage:duePage,nextUp:nextUp,dueText:dueText});return}
+if(still){window.WP.build({info:info,alt:ALT,more:more,backTo:backTo,shown:D,row:row,rank:rank,ahead:ahead,over:over,wait:wait,live:live,late:late,soon:soon,opens:opens,find:find,ical:ical,sheet:sheet,duePage:duePage,nextUp:nextUp,dueText:dueText,best:best,order:order});return}
 
 /* the visit counter gets the page, never the search words or choices in the address */
 window.va=window.va||function(){(window.vaq=window.vaq||[]).push(arguments)};
@@ -491,8 +503,10 @@ window.va('beforeSend',function(e){e.url=e.url.split(/[?#]/)[0];return e});
 /* chrome */
 var top=$('.top'),on=function(){top.classList.toggle('solid',scrollY>6)};on();addEventListener('scroll',on,{passive:true});
 var sh=$('.sheet'),mb=$('.menu-b');
-if(sh){var tog=function(v){sh.classList.toggle('open',v);sh.inert=!v;mb.setAttribute('aria-expanded',v);document.documentElement.style.overflow=v?'hidden':'';(v?$('button',sh):mb).focus({preventScroll:true})};sh.inert=true;mb.onclick=function(){tog(true)};$('button',sh).onclick=function(){tog(false)};sh.addEventListener('click',function(e){if(e.target.closest('a'))tog(false)});addEventListener('keydown',function(e){if(e.key==='Escape'&&sh.classList.contains('open'))tog(false)})}
+if(sh){var tog=function(v){sh.classList.toggle('open',v);sh.inert=!v;mb.setAttribute('aria-expanded',v);document.documentElement.style.overflow=v?'hidden':'';$$('body>*').forEach(function(x){if(x!==sh&&x.tagName!=='SCRIPT')x.inert=v});(v?$('button',sh):mb).focus({preventScroll:true})};sh.inert=true;mb.onclick=function(){tog(true)};$('button',sh).onclick=function(){tog(false)};sh.addEventListener('click',function(e){if(e.target.closest('a'))tog(false)});addEventListener('keydown',function(e){if(e.key==='Escape'&&sh.classList.contains('open'))tog(false)});
+  /* a wider window hides the menu, so let go of the page behind it */
+  addEventListener('resize',function(){if(sh.classList.contains('open')&&getComputedStyle(sh).display==='none')tog(false)})}
 paintCount();
 (function(){var u=(sess('wp-search')||{}).u;if(u&&document.body.dataset.page!=='browse')$$('header a[href="/opportunities"],.nav a[href="/opportunities"],.sheet a[href="/opportunities"],footer a[href="/opportunities"]').forEach(function(x){x.setAttribute('href','/opportunities'+u)})})();
-({home:home,browse:browse,listing:listing,list:listPage,guide:guide,deadlines:deadlines,suggest:suggest,contact:contact}[document.body.dataset.page]||function(){})();
+if(!lost||/^(suggest|contact)$/.test(document.body.dataset.page))({home:home,browse:browse,listing:listing,list:listPage,guide:guide,deadlines:deadlines,suggest:suggest,contact:contact}[document.body.dataset.page]||function(){})();
 })();
