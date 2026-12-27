@@ -306,6 +306,9 @@ function browse(){
   var pull=function(s){var hit=find(s.q);return D.filter(function(o){return(!s.type.length||s.type.indexOf(o.k)>=0)&&fits(o,s.grade)&&(!s.town.length||s.town.indexOf(o.town)>=0||o.town==='Countywide'&&s.town.some(wake)||far.indexOf(o.town)>=0&&s.town.indexOf('far')>=0)&&(!s.price||o.free)&&(!s.like.length||s.like.some(function(x){return o.in.indexOf(x)>=0}))&&hit(o)&&(!s.by||live(o))&&(!s.open||!over(o)&&!wait(o))})};
   var cw=function(o){return o.town==='Countywide'&&st.town.some(wake)?1:0},near1=function(x,y){return cw(x)-cw(y)||ahead(x,y)};
   var tally=function(n){return n.toLocaleString('en-US')+(n===1?' result':' results')};
+  /* the days the whole list was checked. Once the oldest check is more than 45 days back, the line goes away and each listing still shows its own day. */
+  var ck=D.map(function(o){return o.ck}).sort(),c0=ck[0],c1=ck[ck.length-1],md=function(s){return full(s).split(',')[0]};
+  var checked=gap(c0)<-45?'':'All listings checked '+(c0===c1?'on '+md(c0):gap(c1)-gap(c0)===1?'on '+md(c0)+' and '+(c0.slice(0,7)===c1.slice(0,7)?+c1.slice(8):md(c1)):'between '+md(c0)+' and '+md(c1));
   var where=function(){var l=F[2][2].filter(function(o){return o[0]&&o[0]!=='Countywide'&&st.town.indexOf(o[0])>=0}).sort(function(x,y){return st.town.indexOf(x[0])-st.town.indexOf(y[0])});return l.length>2?'in the places you picked':l.length>1?SAY.town(l):l[0][2]||l[0][1]};
   var draw=function(){
     var r=pull(st),n0=r.filter(function(o){return !cw(o)}).length,n1=r.length-n0;
@@ -313,6 +316,7 @@ function browse(){
     last={u:String(p)?'?'+p:'',n:r.length,ex:ex,at:last.at};sess('wp-search',last);sess('wp-grade',st.grade);
     var fx=st.q.trim()?find(st.q).fixed:[],said=fx.length?' for \u201c'+fx.map(function(f){return f[1]}).join(' ')+'\u201d. Nothing matched \u201c'+fx.map(function(f){return f[0]}).join(' ')+'\u201d.':'';
     $('#count').textContent=said?tally(r.length)+said:r.length===D.length?r.length.toLocaleString('en-US')+' listings':tally(r.length)+(st.town.some(wake)&&r.length?n1?', '+(n0||'none')+' '+where()+(n0||st.town.length>1?'':' itself')+' and '+n1+' all over the county':', all '+where():'');$('#mcount').textContent=tally(r.length);
+    $('#ck').textContent=checked;$('#ck').hidden=!checked||!r.length;
     var one=has('type')||!!st.q.trim(),base=st.type.length>1?12:one?30:6,head=function(h,n,l,more){return '<section class="group" data-k="'+h+'"><div class="gh"><h2>'+h+'<small>'+n+(n===1?' listing':' listings')+'</small>'+(h==='Paid work'?'<small class="tip">Under 18, you also need a <a class="link" href="https://www.labor.nc.gov/workplace-rights/youth-employment-rules/apply-youth-employment-certificate" target="_blank" rel="noopener">state work permit</a>.</small>':'')+'</h2></div><div><ul class="rows">'+l.map(function(o,i){return(!st.by&&cw(o)&&(!i||!cw(l[i-1]))?'<li class="hs cw">All over the county</li>':'')+row(o)}).join('')+'</ul>'+(more||'')+'</div></section>'};
     var G=st.by?r.reduce(function(m,o){var d=day(when(o)),k=MON[d.getMonth()]+(d.getFullYear()===today().getFullYear()?'':' '+d.getFullYear());(m[k]=m[k]||[]).push(o);return m},{}):0;
     if(G)r.sort(rank);
