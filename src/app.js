@@ -423,8 +423,21 @@ var dueText=function(k,html){
   return html?'<h2>'+h+'</h2><ul>'+l.map(function(o){return'<li><b>'+short(o.close)+':</b> <a href="'+location.origin+'/opportunities/'+o.id+'">'+nice(o.t)+'</a>. '+nice(o.who)+'. '+nice(costs(o))+'.</li>'}).join('')+'</ul><p>'+end+'<a href="'+location.origin+'/deadlines">wakepathways.com/deadlines</a>, a free list made by a Wake County high school student.</p>':
   h+'\n\n'+l.map(function(o){return short(o.close)+': '+o.t+'. '+o.who+'. '+costs(o)+'.'}).join('\n')+'\n\n'+end+'wakepathways.com/deadlines, a free list made by a Wake County high school student.'};
 function deadlines(){
-  var want=(q.get('month')||'').toLowerCase(),k=months().filter(function(m){return called(m).toLowerCase()===want})[0]||nextUp(),box=$('#due');
-  box.innerHTML=duePage(k);if(!k)return;document.title=called(k)+' deadlines for Wake County students | Wake Pathways';
+  var box=$('#due'),k,want=(q.get('month')||'').toLowerCase(),named=function(n){return months().filter(function(m){return called(m).toLowerCase()===n})[0]};
+  var title=function(){document.title=called(k)+' deadlines for Wake County students | Wake Pathways'};
+  k=named(want)||nextUp();box.innerHTML=duePage(k);if(!k)return;title();
+  $('.about-top p',box).setAttribute('aria-live','polite');
+  /* another month changes only the words on the page. Loading the page again would read every listing again, which takes over half a second. */
+  box.addEventListener('click',function(e){
+    var a=e.target.closest('.months a');if(!a||e.metaKey||e.ctrlKey||e.shiftKey||e.altKey)return;
+    var n=named(a.textContent.toLowerCase());if(!n)return;e.preventDefault();if(n===k)return;
+    k=n;var t=document.createElement('div'),y=a.getBoundingClientRect().top;t.innerHTML=duePage(k);
+    ['.about-top h1','.about-top p','.dues','.alld'].forEach(function(c){$(c,box).innerHTML=$(c,t).innerHTML});
+    $$('.months a',box).forEach(function(b){if(b===a)b.setAttribute('aria-current','page');else b.removeAttribute('aria-current')});
+    /* a longer month name can wrap on a phone, so keep the month they pressed under their finger */
+    var d=a.getBoundingClientRect().top-y;if(d)scrollBy({top:d,behavior:'instant'});
+    title();try{history.replaceState(null,'',a.getAttribute('href'))}catch(x){}
+  });
   $('#print').onclick=function(){print()};
   $('#copy').onclick=function(){var t=dueText(k),ok=function(){toast('Copied. Paste it into your newsletter.')},old=function(){var a=document.createElement('textarea');a.value=t;document.body.appendChild(a);a.select();try{document.execCommand('copy');ok()}catch(e){}a.remove()};
     try{navigator.clipboard.write([new ClipboardItem({'text/plain':new Blob([t],{type:'text/plain'}),'text/html':new Blob([dueText(k,1)],{type:'text/html'})})]).then(ok,old)}catch(e){old()}};
