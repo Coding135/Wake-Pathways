@@ -48,10 +48,16 @@ assert.equal(hits('undocumented'),'status1');
 // a search puts names first, then who runs it, then the rest. Closed listings go last, and scholarships wait unless the search asks for them.
 at('2026-12-26T12:00:00-05:00');const pool=[{id:'garden',k:'Volunteering',sum:'Plant food for a nursing home.'},{id:'ward',k:'Volunteering',t:'Hospital volunteers',sum:'Help nurses.'},{id:'award',k:'Scholarships',t:'Nursing award',close:'2027-01-02'},{id:'camp',k:'Summer programs',t:'Robotics camp',sum:'Build.'},{id:'cup',t:'Robotics cup',close:'2026-12-30'},{id:'old',t:'Robotics league',shut:1},{id:'shift',k:'Paid work',t:'Pool aide'},{id:'talk',k:'Classes and events',t:'Talk about jobs'}].map(o=>({...base,t:'Test',...o}));
 const first=q=>{const h=view.find(q),r=pool.filter(h);return Array.from(view.order(r,h)).flatMap(k=>r.filter(o=>o.k===k).sort(view.best(h))).map(o=>o.id).join(' ')};
-assert.equal(first('nursing'),'ward garden award');assert.equal(first('nursing scholarship'),'award');assert.equal(first('robotics'),'cup old camp');assert.equal(first('jobs'),'shift talk');
+{const list=view.shown,keep=list.splice(0,list.length,...pool);try{assert.equal(first('nursing'),'ward garden award');assert.equal(first('nursing scholarship'),'award');assert.equal(first('robotics'),'cup old camp');assert.equal(first('jobs'),'shift talk')}finally{list.splice(0,list.length,...keep)}}
 // a grade or an age in the search, a spelling mistake, and a closed program that this year's seniors can't come back to
 assert.equal(hits('7th grade'),'middle');assert.equal(hits('jobs for 14 year olds'),'work14');assert.equal(hits('jobs for 16 year olds'),'work14 work16');assert.equal(hits('robotcis'),'middle');
 assert.ok(!hits('grade 12').split(' ').includes('shut')&&hits('grade 11').split(' ').includes('shut'));
+// when nothing has every word, the search shows what comes closest and says so
+{const close=q=>{const h=view.find(q);return[hits(q),!!h.loose]};assert.deepEqual(close('robotics zzyzx'),['middle',true]);assert.deepEqual(close('homeschool'),['home1 home2',false]);assert.deepEqual(close('zzyzx'),['',false]);
+const h=view.find('refugee gears');assert.ok(h.loose&&h.score(by.middle)>h.score(by.home1))}
+assert.equal(hits('NHS'),items.filter(o=>o.k==='Volunteering').map(o=>o.id).sort().join(' '));assert.ok(view.find('beta club').honor);
+// a listing can't call its sign-up open and be marked as not open yet
+{const box={window:{}};vm.runInNewContext(fs.readFileSync(new URL('./src/data.js',import.meta.url),'utf8'),box);const bad=box.window.WP.items.filter(o=>o.later&&(o.opens||/(^|[.] )(open now|(sign-?up|registration|entry) (is|are) open)/i.test(o.when)));assert.equal(bad.map(o=>o.id).join(' '),'','says open and not open yet')}
 // the price is on the page, and a name can't put its own code there
 assert.ok(view.info(by.middle).includes('<dt>Cost</dt><dd>$20</dd>'));for(const h of [view.info(by.middle),view.row(by.middle)])assert.ok(h.includes('Robotics &amp; &lt;b&gt;gears&lt;/b&gt;')&&!h.includes('<b>gears'));
 // the newsletter sheet: things with 10 days left come first, and one with an early step leaves when that step is over
