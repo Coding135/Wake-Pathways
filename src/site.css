@@ -178,7 +178,7 @@ a{color:inherit}
 .ask .in{display:flex;flex-direction:column;align-items:flex-start;gap:clamp(18px,1.7vw,26px)}
 footer{background:var(--night);color:#fff;padding:clamp(48px,6vw,88px) 0 40px}
 footer .cols{display:grid;grid-template-columns:minmax(0,1.6fr) repeat(2,minmax(0,.6fr));gap:36px;border-top:1px solid var(--line-l);padding-top:40px}
-footer .cols p{max-width:30em}footer .brand{display:inline-flex;margin-bottom:18px}
+footer .cols p{max-width:30em}footer .cols .mail{margin-top:10px}footer .brand{display:inline-flex;margin-bottom:18px}
 footer li a{display:inline-block;padding:6px 0;text-decoration:none}
 footer .fine{margin-top:44px;font-size:0.9375rem;max-width:52em}
 @media(hover:hover) and (pointer:fine){footer li a:hover{text-decoration:underline;text-decoration-color:var(--sun);text-decoration-thickness:3px;text-underline-offset:5px}}
@@ -227,7 +227,7 @@ footer .fine{margin-top:44px;font-size:0.9375rem;max-width:52em}
 .credits{columns:2;column-gap:40px}.credits.one-col{columns:1}.credits li{padding:4px 0;break-inside:avoid}
 .tell{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,6fr);gap:clamp(32px,7vw,120px);align-items:start}
 .tell h1+p{margin-top:22px;font-size:1.1875rem;max-width:28em}
-.tell form{display:grid;gap:28px}.tell textarea{min-height:6.4rem;resize:vertical;display:block}
+.tell h1~.mail{margin-top:14px;max-width:32em}.tell form{display:grid;gap:28px}.tell textarea{min-height:6.4rem;resize:vertical;display:block}
 .sent{padding:4px 0}.sent h2{font-size:clamp(1.7rem,2.8vw,2.4rem);margin-bottom:12px}.sent .btn{margin-top:22px}
 
 .toast{position:fixed;right:28px;bottom:28px;z-index:60;background:var(--ink);color:#fff;font-weight:600;padding:14px 20px;border-radius:var(--r);transform:translateY(110px);transition:transform .28s var(--out);white-space:nowrap}
