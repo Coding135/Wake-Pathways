@@ -175,7 +175,7 @@ var ALT={help:'Two volunteers holding shovels after planting trees',outside:'Vol
 
 /* home */
 function home(){
-  var g=10,like='help',deal=0,out=$('#hits'),after=$('#after'),box=$('#shot');
+  var g=11,like='help',deal=0,out=$('#hits'),after=$('#after'),box=$('#shot');
   var draw=function(){
     var all=D.filter(function(o){return fits(o,g)&&!over(o)&&(like==='anything'||o.in.indexOf(like)>=0)});
     var set;
