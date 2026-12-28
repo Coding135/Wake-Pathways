@@ -63,6 +63,9 @@ assert.equal(hits('NHS'),items.filter(o=>o.k==='Volunteering').map(o=>o.id).sort
 assert.equal(ids(I.filter(o=>{const s=view.says(o);return s.length>84||!/[.?"\u201d]$/.test(s)})),'','the "is" line is too long or has no period');assert.equal(ids(I.filter(o=>(o.need||o.who).length>94)),'','the "who" line in the list is too long, so it needs a shorter "need"');
 assert.equal(ids(I.filter(o=>/[\u2013\u2014;!]|\s{2}/.test((o.is||'')+(o.need||'')))),'','fix the "is" or "need" line');assert.equal(ids(I.filter(o=>o.go&&o.k!=='Volunteering'||o.set&&o.k!=='Classes and events')),'','"go" is for volunteering and "set" is for classes');
 for(const[k,f]of[['Volunteering','go'],['Classes and events','set']]){const l=I.filter(o=>o.k===k),n=l.filter(o=>o[f]).length;assert.ok(n>2&&l.length-n>2,k+' has an empty heading')}}
+// listing names use title case. Small words (a, the, and, for, to, of, in, at...) stay lowercase in the middle, and a few brands spell themselves their own way.
+{const box={window:{}};vm.runInNewContext(fs.readFileSync(new URL('./src/data.js',import.meta.url),'utf8'),box);const small=/^(a|an|the|and|or|but|nor|for|to|of|in|on|at|by|as|vs)$/,brand=/^(eCYBERMISSION|iContact|iNaturalist|i9|al|\d.*)$/;
+const bad=box.window.WP.items.filter(o=>o.t.split(' ').some((w,i,l)=>{const b=w.replace(/^[^\p{L}\d$]+|[^\p{L}\d]+$/gu,'');return/^[a-z]/.test(b)&&!brand.test(b)&&(!small.test(b)||i===0||i===l.length-1)}));assert.equal(bad.map(o=>o.t).join(' | '),'','these names need capitals')}
 // the price is on the page, and a name can't put its own code there
 assert.ok(view.info(by.middle).includes('<dt>Cost</dt><dd>$20</dd>'));for(const h of [view.info(by.middle),view.row(by.middle)])assert.ok(h.includes('Robotics &amp; &lt;b&gt;gears&lt;/b&gt;')&&!h.includes('<b>gears'));
 // the newsletter sheet: things with 10 days left come first, and one with an early step leaves when that step is over
