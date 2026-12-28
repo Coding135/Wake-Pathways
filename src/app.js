@@ -66,10 +66,13 @@ document.addEventListener('click',function(e){
 var sess=function(k,v){try{if(v===undefined)return JSON.parse(sessionStorage.getItem(k));sessionStorage.setItem(k,JSON.stringify(v))}catch(e){}return null};
 var came=function(){try{var r=new URL(document.referrer);if(r.origin!==location.origin)return'';return/^\/opportunities\/?$/.test(r.pathname)?r.search:/^\/(opportunities\/.|write-it-down$)/.test(r.pathname)?sess('wp-from')||'':''}catch(e){return''}};
 
-/* one listing, as a row */
+/* one listing, as a row: what it is, then where and who can do it.
+   `is` is the short line for the first part. A listing without one uses the first sentence of its description.
+   `need` is a shorter `who`, only there when `who` is long. The listing's own page always shows the full `who`, and search reads only the full words, never these two. */
+var says=function(o){return o.is||(o.sum.match(/^.*?[a-zA-Z0-9)%]\.(?= [A-Z0-9$]|$)/)||[o.sum])[0]};
 var KEEP='<svg viewBox="0 0 20 24" aria-hidden="true"><path d="M3 1.5h14v20.5l-7-5.6-7 5.6z"/></svg>';
 var row=function(o,slim){
-  var h='<li class="row" data-id="'+o.id+'"><div><h3><a href="/opportunities/'+o.id+'">'+nice(o.t)+'</a></h3><p class="who">'+(slim?'':'<b>'+esc(o.town)+'</b>. ')+nice(o.who)+'</p></div>';
+  var h='<li class="row" data-id="'+o.id+'"><div><h3><a href="/opportunities/'+o.id+'">'+nice(o.t)+'</a></h3><p class="is">'+nice(says(o))+'</p><p class="who">'+(slim?'':'<b>'+esc(o.town)+'</b>. ')+nice(o.need||o.who)+'</p></div>';
   if(slim)return h+'</li>';
   return h+'<p class="fact'+(over(o)?' shut':'')+'"><b>'+nice(/^Free([.,]|$)/.test(o.cost)&&!o.plus?'Free':o.cost)+'</b>'+tells(o)+'</p><button class="keep" data-keep="'+o.id+'" aria-pressed="'+(mine().indexOf(o.id)>=0)+'" aria-label="Keep '+esc(o.t)+' on my list">'+KEEP+'</button></li>';
 };
@@ -321,6 +324,8 @@ function browse(){
   var last=sess('wp-search')||{},back=sess('wp-back');sess('wp-back',0);
   var same=last.u===location.search,nav=(performance.getEntriesByType('navigation')[0]||{}).type;
   var ex=same&&(back||nav==='back_forward')&&last.ex||{};
+  /* the field that marks the first list, the two headings, and how many of each the overview shows */
+  var PARTS={Volunteering:['go','Pick a day and go','Apply or commit first',[4,4]],'Classes and events':['set','School programs and free college classes','Classes, clubs and events',[3,5]]};
   /* a Wake County town also brings what runs all over the county */
   var wake=function(t){return near.indexOf(t)>=0};
   /* with one town picked, a button adds the towns next to it, so a student in Cary also sees what's a short drive away in Raleigh */
@@ -341,12 +346,16 @@ function browse(){
     var fx=st.q.trim()?find(st.q).fixed:[],said=fx.length?' for \u201c'+fx.map(function(f){return f[1]}).join(' ')+'\u201d. Nothing matched \u201c'+fx.map(function(f){return f[0]}).join(' ')+'\u201d.':st.q.trim()&&find(st.q).loose&&r.length?'. '+(r.length===1?'It doesn\u2019t have':'None has')+' every word in \u201c'+st.q.trim()+'\u201d.':'';
     $('#count').textContent=said?tally(r.length)+said:r.length===D.length?r.length.toLocaleString('en-US')+' listings':tally(r.length)+(st.town.some(wake)&&r.length?n1?', '+(n0||'none')+' '+where()+(n0||st.town.length>1?'':' itself')+' and '+n1+' all over the county':', all '+where():'');$('#mcount').textContent=tally(r.length);
     $('#ck').textContent=checked;$('#ck').hidden=!checked||!r.length;
-    var one=has('type')||!!st.q.trim(),base=st.type.length>1?12:one?30:6,head=function(h,n,l,more){return '<section class="group" data-k="'+h+'"><div class="gh"><h2>'+h+'<small>'+n+(n===1?' listing':' listings')+'</small>'+(h==='Paid work'?'<small class="tip">Under 18, you also need a <a class="link" href="https://www.labor.nc.gov/workplace-rights/youth-employment-rules/apply-youth-employment-certificate" target="_blank" rel="noopener">state work permit</a>.</small>':'')+'</h2></div><div><ul class="rows">'+l.map(function(o,i){return(!st.by&&cw(o)&&(!i||!cw(l[i-1]))?'<li class="hs cw">All over the county</li>':'')+row(o)}).join('')+'</ul>'+(more||'')+'</div></section>'};
+    var one=has('type')||!!st.q.trim(),base=st.type.length>1?12:one?30:6,rows=function(l){return'<ul class="rows">'+l.map(function(o,i){return(!st.by&&cw(o)&&(!i||!cw(l[i-1]))?'<li class="hs cw">All over the county</li>':'')+row(o)}).join('')+'</ul>'},head=function(h,n,l,more){return '<section class="group" data-k="'+h+'"><div class="gh"><h2>'+h+'<small>'+n+(n===1?' listing':' listings')+'</small>'+(h==='Paid work'?'<small class="tip">Under 18, you also need a <a class="link" href="https://www.labor.nc.gov/workplace-rights/youth-employment-rules/apply-youth-employment-certificate" target="_blank" rel="noopener">state work permit</a>.</small>':h==='Volunteering'?'<small class="tip">Want more one-day shifts? <a class="link" href="https://volunteer.activategood.org/" target="_blank" rel="noopener">Activate Good\u2019s list</a> lets you search by age.</small>':'')+'</h2></div><div>'+(typeof l==='string'?l:rows(l))+(more||'')+'</div></section>'};
     var G=st.by?r.reduce(function(m,o){var d=day(when(o)),k=MON[d.getMonth()]+(d.getFullYear()===today().getFullYear()?'':' '+d.getFullYear());(m[k]=m[k]||[]).push(o);return m},{}):0;
     if(G)r.sort(rank);var hit=st.q.trim()?find(st.q):0;
     $('#res').innerHTML=(r.length&&hit&&hit.honor?'<p class="note">Honor societies ask for service hours, so these are places to earn them. Ask your adviser what counts.</p>':'')+(r.length&&st.q.trim()&&find(st.q).status?'<p class="note">Each of these takes some students who aren\u2019t US citizens. One may take green cards only, and another may take refugees or DACA, so check who can apply.</p>':'')+(!r.length?'<div class="empty"><h2>Nothing fits all of that.</h2><p>Try a different town, grade or word. Most of what\u2019s in Raleigh is open to students from anywhere in the county.</p><button class="link" id="reset">Clear all</button></div>':
       G?Object.keys(G).sort(function(x,y){return when(G[x][0])<when(G[y][0])?-1:1}).map(function(k){return head(k,G[k].length,G[k].sort(rank))}).join(''):
       (hit?order(r,hit):KS).map(function(k){var l=r.filter(function(o){return o.k===k}).sort(hit?function(x,y){return cw(x)-cw(y)||best(hit)(x,y)}:near1),n=base+(ex[k]||0);if(!l.length)return'';if(l.length<=n+2)n=l.length;
+        /* two sections are really two lists: volunteering you can just show up for, and the few school programs that would get lost among one-day classes. A search ranks everything together, so it skips this. */
+        var pt=!hit&&PARTS[k],two=pt&&[l.filter(function(o){return o[pt[0]]}),l.filter(function(o){return !o[pt[0]]})];
+        if(two&&two[0].length&&two[1].length){
+          return head(k,l.length,two.map(function(x,j){var key=k+'/'+j,m=n===l.length?x.length:(one?15:pt[3][j])+(ex[key]||0);if(x.length<=m+2)m=x.length;return'<div class="part" data-part="'+key+'"><h3>'+pt[1+j]+'</h3>'+rows(x.slice(0,m))+(one&&x.length>m?'<button class="btn line more" data-more="'+key+'">Show '+Math.min(30,x.length-m)+' more</button>':'')+'</div>'}).join(''),!one?n<l.length?'<button class="btn line more" data-type="'+k+'">Show all '+l.length+'</button>':'':'')}
         return head(k,l.length,l.slice(0,n),l.length>n?(one?'<button class="btn line more" data-more="'+k+'">Show '+Math.min(30,l.length-n)+' more</button>':'<button class="btn line more" data-type="'+k+'">Show all '+l.length+'</button>'):'')}).join(''));
     /* a long section says what comes after it, so nobody has to scroll past 40 internships to reach the jobs */
     var S=$$('#res .group');S.forEach(function(g,i){var t=S[i+1];if(!t||$$('.row',g).length<9)return;var k=t.dataset.k;$('.gh',g).insertAdjacentHTML('beforeend','<button class="link" type="button" data-skip>Skip to '+(KS.indexOf(k)<0?k:k.toLowerCase())+'</button>')});
@@ -380,7 +389,7 @@ function browse(){
   $('#res').addEventListener('click',function(e){var l=e.target.closest('.row h3 a');if(l){last.at=[l.getAttribute('href'),Math.round(l.getBoundingClientRect().top)];sess('wp-search',last)}},true);
   $('#res').addEventListener('click',function(e){var m=e.target.closest('[data-more]'),t=e.target.closest('[data-type]'),s=e.target.closest('[data-skip]');
     if(s){var to=s.closest('.group').nextElementSibling,h=$('h2',to);h.tabIndex=-1;h.focus({preventScroll:true});scrollTo({top:h.parentNode.getBoundingClientRect().top+scrollY-$('.top').offsetHeight-bar.offsetHeight-18,behavior:'instant'});return}
-    if(m){var k=m.dataset.more,n=$$('.row',m.closest('.group')).length;ex[k]=(ex[k]||0)+30;draw();var a=$$('#res [data-k="'+k+'"] .row h3 a')[n];if(a)a.focus({preventScroll:true})}
+    if(m){var k=m.dataset.more,n=$$('.row',m.closest('.part')||m.closest('.group')).length;ex[k]=(ex[k]||0)+30;draw();var a=$$('#res [data-k="'+k+'"] .row h3 a,#res [data-part="'+k+'"] .row h3 a')[n];if(a)a.focus({preventScroll:true})}
     else if(t)choose('type',[t.dataset.type],true)});
   /* the browser's own Back button and Refresh try to find the old place before the list is as tall as it was, and then slide to the wrong spot. So we keep the place and go there ourselves. */
   var spot=same&&back&&last.at,down=same&&!back&&/^(back_forward|reload)$/.test(nav)&&last.y||0;
@@ -509,7 +518,7 @@ function contact(){
   if(o){$('h1').textContent='What\u2019s wrong with it?';$('#why').innerHTML='You\u2019re writing about <b>'+nice(o.t)+'</b>. Tell us what looks off and we\u2019ll check it against the official page.';$('#form label span').textContent='What should we fix?'}
 }
 
-if(still){window.WP.build({info:info,alt:ALT,more:more,backTo:backTo,shown:D,row:row,rank:rank,ahead:ahead,over:over,wait:wait,live:live,late:late,soon:soon,opens:opens,find:find,ical:ical,sheet:sheet,duePage:duePage,nextUp:nextUp,dueText:dueText,best:best,order:order});return}
+if(still){window.WP.build({info:info,alt:ALT,more:more,backTo:backTo,shown:D,row:row,says:says,rank:rank,ahead:ahead,over:over,wait:wait,live:live,late:late,soon:soon,opens:opens,find:find,ical:ical,sheet:sheet,duePage:duePage,nextUp:nextUp,dueText:dueText,best:best,order:order});return}
 
 /* the visit counter gets the page, never the search words or choices in the address */
 window.va=window.va||function(){(window.vaq=window.vaq||[]).push(arguments)};

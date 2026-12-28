@@ -94,7 +94,7 @@ a{color:inherit}
 .row h3{font-size:clamp(1.28rem,1.75vw,1.55rem);line-height:1.18;letter-spacing:-.018em}
 .row h3 a{text-decoration:none;background:linear-gradient(var(--sun),var(--sun)) 0 96%/0 42% no-repeat;transition:background-size .3s var(--out)}
 .row h3 a::after{content:"";position:absolute;inset:0}
-.row .who{margin-top:5px;line-height:1.45;text-wrap:pretty}
+.row .is,.row .who{margin-top:5px;line-height:1.45;text-wrap:pretty}.row .who{margin-top:3px}
 .row .who b{font-weight:600}
 .row .fact{line-height:1.45;padding-top:3px}
 .row .fact b{display:block;font-weight:600}
@@ -252,7 +252,7 @@ footer .fine{margin-top:44px;font-size:0.9375rem;max-width:52em}
 @media(max-width:820px){
   .finder .shot{height:auto;min-height:0;aspect-ratio:5/4}
   .finder,.one,.prose,.tell,.group{grid-template-columns:1fr}
-  .group>h2,.group>.gh{position:static;padding-top:0}.group h2 small{display:inline;margin-left:8px}.gh .link{margin:12px 0 6px}
+  .group>h2,.group>.gh{position:static;padding-top:0}.group h2 small{display:inline;margin-left:8px}.group h2 small.tip{display:block;margin:8px 0 0;max-width:none}.gh .link{margin:12px 0 6px}
   .shot,.photo .shot{aspect-ratio:5/4}.shot img{object-position:50% 28%}
   .one .photo{order:-1}
   .date{grid-template-columns:1fr}.date time{font-size:3.4rem}.date .left{flex-direction:row;flex-wrap:wrap;gap:6px 22px;margin-top:4px}
@@ -286,6 +286,7 @@ footer .fine{margin-top:44px;font-size:0.9375rem;max-width:52em}
 .pick li>span{font:400 1.0625rem/1.2 var(--sans);letter-spacing:0;font-variant-numeric:tabular-nums}
 .pick li.nil{color:#6b5f64}.pick li.nil.at{color:var(--ink)}
 .rows>.hs.cw{padding:15px 0 14px}
+.part>h3{font-size:1.25rem;line-height:1.25;padding:17px 0 14px}.part+.part{margin-top:34px}
 /* two or more picks run on like the rest of the sentence, with the marker under every line */
 .pick .z{white-space:nowrap}
 .say .pick.many,.say .pick.many>.blank{display:inline}

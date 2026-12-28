@@ -58,6 +58,11 @@ const h=view.find('refugee gears');assert.ok(h.loose&&h.score(by.middle)>h.score
 assert.equal(hits('NHS'),items.filter(o=>o.k==='Volunteering').map(o=>o.id).sort().join(' '));assert.ok(view.find('beta club').honor);
 // a listing can't call its sign-up open and be marked as not open yet
 {const box={window:{}};vm.runInNewContext(fs.readFileSync(new URL('./src/data.js',import.meta.url),'utf8'),box);const bad=box.window.WP.items.filter(o=>o.later&&(o.opens||/(^|[.] )(open now|(sign-?up|registration|entry) (is|are) open)/i.test(o.when)));assert.equal(bad.map(o=>o.id).join(' '),'','says open and not open yet')}
+// every row says what it is in one short line, and the two split sections both have something under each heading
+{const box={window:{}};vm.runInNewContext(fs.readFileSync(new URL('./src/data.js',import.meta.url),'utf8'),box);const I=box.window.WP.items,ids=l=>l.map(o=>o.id).join(' ');
+assert.equal(ids(I.filter(o=>{const s=view.says(o);return s.length>84||!/[.?"\u201d]$/.test(s)})),'','the "is" line is too long or has no period');assert.equal(ids(I.filter(o=>(o.need||o.who).length>94)),'','the "who" line in the list is too long, so it needs a shorter "need"');
+assert.equal(ids(I.filter(o=>/[\u2013\u2014;!]|\s{2}/.test((o.is||'')+(o.need||'')))),'','fix the "is" or "need" line');assert.equal(ids(I.filter(o=>o.go&&o.k!=='Volunteering'||o.set&&o.k!=='Classes and events')),'','"go" is for volunteering and "set" is for classes');
+for(const[k,f]of[['Volunteering','go'],['Classes and events','set']]){const l=I.filter(o=>o.k===k),n=l.filter(o=>o[f]).length;assert.ok(n>2&&l.length-n>2,k+' has an empty heading')}}
 // the price is on the page, and a name can't put its own code there
 assert.ok(view.info(by.middle).includes('<dt>Cost</dt><dd>$20</dd>'));for(const h of [view.info(by.middle),view.row(by.middle)])assert.ok(h.includes('Robotics &amp; &lt;b&gt;gears&lt;/b&gt;')&&!h.includes('<b>gears'));
 // the newsletter sheet: things with 10 days left come first, and one with an early step leaves when that step is over
