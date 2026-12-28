@@ -98,6 +98,7 @@ a{color:inherit}
 .row .who b{font-weight:600}
 .row .fact{line-height:1.45;padding-top:3px}
 .row .fact b{display:block;font-weight:600}
+.row mark{background:var(--sun);color:var(--ink);font-weight:600;padding:1px 6px 2px;margin:0 0 0 -6px;border-radius:3px;display:inline-block;max-width:calc(100% + 6px);line-height:1.35;-webkit-print-color-adjust:exact;print-color-adjust:exact}
 .row .fact.shut{color:#6b5f64}.row .fact.shut b{font-weight:500}
 @media(hover:hover) and (pointer:fine){.row:hover h3 a{background-size:100% 42%}}
 .keep{position:relative;z-index:1;width:44px;height:44px;display:grid;place-items:center;margin-top:-6px;border-radius:var(--r);transition:transform .12s var(--quick)}

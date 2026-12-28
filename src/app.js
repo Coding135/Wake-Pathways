@@ -66,6 +66,9 @@ document.addEventListener('click',function(e){
 var sess=function(k,v){try{if(v===undefined)return JSON.parse(sessionStorage.getItem(k));sessionStorage.setItem(k,JSON.stringify(v))}catch(e){}return null};
 var came=function(){try{var r=new URL(document.referrer);if(r.origin!==location.origin)return'';return/^\/opportunities\/?$/.test(r.pathname)?r.search:/^\/(opportunities\/.|write-it-down$)/.test(r.pathname)?sess('wp-from')||'':''}catch(e){return''}};
 
+/* in the last 7 days before it closes, or before a one-day event, the days left are marked in yellow. The built pages leave this out, because it changes every day. */
+var hot=function(o){return !still&&live(o)&&!late(o)&&!wait(o)&&!!when(o)&&gap(when(o))<=7};
+var flag=function(o){if(!hot(o))return tells(o);if(!o.close)return'<mark>'+left(o)+'</mark> '+nice(o.when);var t=soon(o).split(', ');return'<mark>'+t.shift()+'</mark>'+(t.length?' '+t.join(', '):'')};
 /* one listing, as a row: what it is, then where and who can do it.
    `is` is the short line for the first part. A listing without one uses the first sentence of its description.
    `need` is a shorter `who`, only there when `who` is long. The listing's own page always shows the full `who`, and search reads only the full words, never these two. */
@@ -74,7 +77,7 @@ var KEEP='<svg viewBox="0 0 20 24" aria-hidden="true"><path d="M3 1.5h14v20.5l-7
 var row=function(o,slim){
   var h='<li class="row" data-id="'+o.id+'"><div><h3><a href="/opportunities/'+o.id+'">'+nice(o.t)+'</a></h3><p class="is">'+nice(says(o))+'</p><p class="who">'+(slim?'':'<b>'+esc(o.town)+'</b>. ')+nice(o.need||o.who)+'</p></div>';
   if(slim)return h+'</li>';
-  return h+'<p class="fact'+(over(o)?' shut':'')+'"><b>'+nice(/^Free([.,]|$)/.test(o.cost)&&!o.plus?'Free':o.cost)+'</b>'+tells(o)+'</p><button class="keep" data-keep="'+o.id+'" aria-pressed="'+(mine().indexOf(o.id)>=0)+'" aria-label="Keep '+esc(o.t)+' on my list">'+KEEP+'</button></li>';
+  return h+'<p class="fact'+(over(o)?' shut':'')+'"><b>'+nice(/^Free([.,]|$)/.test(o.cost)&&!o.plus?'Free':o.cost)+'</b>'+flag(o)+'</p><button class="keep" data-keep="'+o.id+'" aria-pressed="'+(mine().indexOf(o.id)>=0)+'" aria-label="Keep '+esc(o.t)+' on my list">'+KEEP+'</button></li>';
 };
 
 /* fill-in-the-blank choice. With `multi`, the menu stays open while you pick and val is a list. */
