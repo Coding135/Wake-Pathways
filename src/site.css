@@ -92,6 +92,7 @@ a{color:inherit}
 .rows{border-top:1px solid var(--line)}
 .row{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,13.5rem) 44px;gap:4px 28px;align-items:start;padding:20px 0 21px;border-bottom:1px solid var(--line);position:relative}
 .row h3{font-size:clamp(1.28rem,1.75vw,1.55rem);line-height:1.18;letter-spacing:-.018em}
+.row h3 a,.due h2 a{color:var(--denim)}.town .row h3 a{color:inherit}@media print{.row h3 a,.due h2 a{color:inherit}}
 .row h3 a{text-decoration:none;background:linear-gradient(var(--sun),var(--sun)) 0 96%/0 42% no-repeat;transition:background-size .3s var(--out)}
 .row h3 a::after{content:"";position:absolute;inset:0}
 .row .is,.row .who{margin-top:5px;line-height:1.45;text-wrap:pretty}.row .who{margin-top:3px}
