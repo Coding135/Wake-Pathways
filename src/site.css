@@ -353,6 +353,8 @@ footer .fine{margin-top:44px;font-size:0.9375rem;max-width:52em}
 .guides ul{columns:4;column-gap:36px}
 .guides li{break-inside:avoid}
 [data-page=guide] .group>h2{top:92px}
+[data-page=list] .group>.gh{top:92px}
+[data-page=list] .note{margin-bottom:14px}
 [data-page=guide] .about-top+.group{padding-top:clamp(40px,5vw,68px)}
 .young{max-width:30em}
 @media(max-width:820px){.guides ul{columns:2;column-gap:20px}[data-page=guide] .group>h2{position:static}}
