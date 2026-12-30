@@ -1,7 +1,7 @@
 (function(){
 'use strict';
 /* if the listings never arrive, the menu still works and the page says what went wrong */
-var lost=!window.WP;if(lost){window.WP={items:[],map:{towns:{}}};document.documentElement.className='lost'}
+var lost=!window.WP;if(lost){window.WP={items:[],map:{towns:{}}};window.wpLost&&wpLost()}
 var still=!!window.WP.build,D=window.WP.items,M=window.WP.map,$=function(s,r){return(r||document).querySelector(s)},$$=function(s,r){return[].slice.call((r||document).querySelectorAll(s))};
 var esc=function(s){return String(s).replace(/[&<>"]/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]})};
 var nice=function(s){return esc(s).replace(/(\w)'(\w)/g,'$1\u2019$2').replace(/(\w)'/g,'$1\u2019')};

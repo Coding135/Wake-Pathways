@@ -78,5 +78,7 @@ for(const h of [view.dueText('2027-01'),view.dueText('2027-01',1),view.duePage('
 assert.ok(!ids('2027-01-17T12:00:00-05:00').includes('step'),'the step is over');
 list.splice(0,list.length,...made.filter(o=>!o.id.startsWith('far')));l=ids('2027-01-06T12:00:00-05:00');assert.equal(l.length,12);assert.ok(l.includes('near0'),'near ones fill empty spots')}
 finally{list.splice(0,list.length,...keep)}}
+/* anything that reads the site without running scripts gets links to real listings, never an error */
+{const {make}=await import('./src/pages.mjs'),P=make();for(const f of ['index.html','browse.html','list.html']){const h=P[f].replace(/<script[\s\S]*?<\/script>/g,'').split('<footer')[0];assert.ok(!/didn.t load/.test(h),f+' shows an error before it has tried to load');for(const u of ['/volunteering','/jobs','/scholarships'])assert.ok(h.includes('href="'+u+'"'),f+' is missing the link to '+u)}}
 if(!process.env.ZONE_TEST)for(const TZ of ['America/Los_Angeles','Asia/Tokyo','Europe/London']){const r=spawnSync(process.execPath,[fileURLToPath(import.meta.url)],{env:{...process.env,TZ,ZONE_TEST:'1'},encoding:'utf8'});if(r.status)throw new Error('fails when the device is in '+TZ+'\n'+r.stderr)}
 if(!process.env.ZONE_TEST)console.log('date and search checks pass, in four time zones');
