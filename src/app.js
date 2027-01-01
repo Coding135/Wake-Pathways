@@ -513,7 +513,7 @@ function send(subject,fields,done){
   return f.elements;
 }
 function suggest(){
-  var f=send(function(){return'Suggestion: '+f.what.value.trim()},function(){return{'What it is called':f.what.value,'Link':f.link.value,'Town':f.town.value,'Who it is for':f.who.value,'Anything else':f.note.value}},'<h2>Got it. Thank you.</h2><p>We\u2019ll check it against the official page before it goes up.</p><a class="btn ink" href="/opportunities">Back to browsing</a>');
+  var f=send(function(){return'Suggestion: '+f.what.value.trim()},function(){return{'What it is called':f.what.value,'Link':f.link.value,'Town':f.town.value,'Who it is for':f.who.value,'Anything else':f.note.value,'email':f.email.value}},'<h2>Got it. Thank you.</h2><p>We\u2019ll check it against the official page before it goes up.</p><a class="btn ink" href="/opportunities">Back to browsing</a>');
   if(q.get('town'))f.town.value=q.get('town');
   f.link.addEventListener('change',function(){var v=f.link.value.trim();if(/^[^\s:@]+\.[^\s@]+$/.test(v))f.link.value='https://'+v});
 }
